@@ -1,4 +1,5 @@
 import type { SupportForm, Eligibility } from "@/lib/schemas/call";
+import type { LegalForm, SizeCategory } from "@/lib/schemas/company";
 
 export const supportFormLabels: Record<SupportForm, string> = {
   GRANT: "Dotacja",
@@ -21,3 +22,20 @@ export const voivodeships = [
   "podkarpackie", "podlaskie", "pomorskie", "śląskie",
   "świętokrzyskie", "warmińsko-mazurskie", "wielkopolskie", "zachodniopomorskie",
 ];
+
+export const legalFormLabels: Record<LegalForm, string> = {
+  JDG: "Jednoosobowa działalność",
+  SC: "Spółka cywilna",
+  SP_JAWNA: "Spółka jawna",
+  SP_KOMANDYTOWA: "Spółka komandytowa",
+  SP_ZOO: "Sp. z o.o.",
+  SA: "Spółka akcyjna",
+  OTHER: "Inna",
+};
+
+export const sizeLabels: Record<SizeCategory, string> = {
+  MICRO: "Mikroprzedsiębiorstwo",
+  SMALL: "Małe przedsiębiorstwo",
+  MEDIUM: "Średnie przedsiębiorstwo",
+  LARGE: "Duże przedsiębiorstwo (nie MŚP)",
+};
