@@ -1,17 +1,17 @@
 import { create } from "zustand";
+import type { CallFilters } from "@/lib/schemas/call";
+
+const initialFilters: CallFilters = { q: "", region: "", supportForm: "", eligibility: "" };
 
 type CallFiltersState = {
-  q: string;
-  region: string | null;
-  setQ: (q: string) => void;
-  setRegion: (region: string | null) => void;
+  filters: CallFilters;
+  setFilter: <K extends keyof CallFilters>(key: K, value: CallFilters[K]) => void;
   reset: () => void;
 };
 
 export const useCallFilters = create<CallFiltersState>()((set) => ({
-  q: "",
-  region: null,
-  setQ: (q) => set({ q }),
-  setRegion: (region) => set({ region }),
-  reset: () => set({ q: "", region: null }),
+  filters: initialFilters,
+  setFilter: (key, value) =>
+    set((state) => ({ filters: { ...state.filters, [key]: value } })),
+  reset: () => set({ filters: initialFilters }),
 }));
