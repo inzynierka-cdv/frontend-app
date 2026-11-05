@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/api";
@@ -54,7 +54,10 @@ export default function CompanyPage() {
   });
 
   // podgląd rozmiaru firmy na bieżąco
-  const [employees, turnover, balance] = form.watch(["employees", "turnoverEur", "balanceSheetEur"]);
+  const [employees, turnover, balance] = useWatch({
+  control: form.control,
+  name: ["employees", "turnoverEur", "balanceSheetEur"],
+});
   const canEstimate = [employees, turnover, balance].every((n) => typeof n === "number" && !Number.isNaN(n));
 
   return (
