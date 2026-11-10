@@ -1,5 +1,4 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export class ApiError extends Error {
   constructor(
@@ -13,13 +12,14 @@ export class ApiError extends Error {
 }
 
 type Json = Record<string, unknown> | unknown[] | null;
+type Query = Record<string, string | number | boolean | undefined | null>;
 
 async function request<T>(
   method: string,
   path: string,
   options?: {
     body?: Json;
-    query?: Record<string, string | number | boolean | undefined | null>;
+    query?: Query;
     signal?: AbortSignal;
   },
 ): Promise<T> {
@@ -37,10 +37,7 @@ async function request<T>(
     signal: options?.signal,
     headers: {
       Accept: "application/json",
-      ...(options?.body !== undefined
-        ? { "Content-Type": "application/json" }
-        : {}),
-      // tu ewentualnie Authorization z cookie / tokena
+      ...(options?.body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
     body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
     credentials: "include",
@@ -53,14 +50,15 @@ async function request<T>(
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    throw new ApiError(res.status, data);
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(res.status, data, typeof detail === "string" ? detail : undefined);
   }
 
   return data as T;
 }
 
 export const http = {
-  get: <T>(path: string, query?: Parameters<typeof request>[2]["query"], signal?: AbortSignal) =>
+  get: <T>(path: string, query?: Query, signal?: AbortSignal) =>
     request<T>("GET", path, { query, signal }),
 
   post: <T>(path: string, body?: Json, signal?: AbortSignal) =>

@@ -12,7 +12,7 @@ export default function CallsPage() {
   const { data, isPending, isError, error } = useQuery({
     queryKey: queryKeys.calls.list(filters),
     queryFn: () => api.calls.list(filters),
-    placeholderData: keepPreviousData, // przy zmianie filtrów nie migaj pustą listą
+    placeholderData: keepPreviousData,
   });
 
   return (

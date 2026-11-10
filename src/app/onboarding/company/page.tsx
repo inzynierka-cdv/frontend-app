@@ -5,11 +5,11 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/api";
-import { companySchema, type CompanyInput } from "@/lib/schemas/company";
+import { companySchema, identifierSchema, type CompanyInput } from "@/lib/schemas/company";
 import { estimateSize } from "@/lib/companySize";
 import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
+import { applyServerErrors } from "@/lib/applyServerErrors";
 
-// pomocnicze opakowanie pola: etykieta + pole + błąd
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
@@ -23,7 +23,9 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 const input = "border p-1";
 
 export default function CompanyPage() {
-  const [showDetails, setShowDetails] = useState(false); // czy pokazać resztę formularza
+  const [showDetails, setShowDetails] = useState(false);
+  const [identifier, setIdentifier] = useState("");
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
 
   const form = useForm<CompanyInput>({
     resolver: zodResolver(companySchema),
@@ -34,30 +36,41 @@ export default function CompanyPage() {
   });
   const { register, handleSubmit, formState: { errors } } = form;
 
-  // 1) pobranie danych z rejestru po NIP
   const lookup = useMutation({
-    mutationFn: (nip: string) => api.companies.lookup(nip),
+    mutationFn: (id: string) => api.companies.lookup(id),
     onSuccess: (data) => {
-      form.reset({ ...form.getValues(), ...data }); // wstaw dane do pól
+      form.reset({ ...form.getValues(), ...data });
       setShowDetails(true);
     },
   });
 
-  async function handleLookup() {
-    const nipOk = await form.trigger("nip"); // sprawdź tylko pole NIP
-    if (nipOk) lookup.mutate(form.getValues("nip"));
+  function handleLookup() {
+    const cleaned = identifier.replace(/[\s-]/g, "");
+    const result = identifierSchema.safeParse(cleaned);
+    if (!result.success) {
+      setIdentifierError(result.error.issues[0].message);
+      return;
+    }
+    setIdentifierError(null);
+    lookup.mutate(result.data);
   }
 
-  // 2) zapis firmy
+  function enterManually() {
+    const cleaned = identifier.replace(/[\s-]/g, "");
+    if (/^\d{10}$/.test(cleaned)) form.setValue("nip", cleaned);
+    if (/^(\d{9}|\d{14})$/.test(cleaned)) form.setValue("regon", cleaned);
+    setShowDetails(true);
+  }
+
   const createCompany = useMutation({
     mutationFn: (values: CompanyInput) => api.companies.create(values),
+    onError: (error) => applyServerErrors(error, form.setError),
   });
 
-  // podgląd rozmiaru firmy na bieżąco
   const [employees, turnover, balance] = useWatch({
-  control: form.control,
-  name: ["employees", "turnoverEur", "balanceSheetEur"],
-});
+    control: form.control,
+    name: ["employees", "turnoverEur", "balanceSheetEur"],
+  });
   const canEstimate = [employees, turnover, balance].every((n) => typeof n === "number" && !Number.isNaN(n));
 
   return (
@@ -67,10 +80,20 @@ export default function CompanyPage() {
     >
       <h1 className="text-2xl font-bold">Dodaj firmę</h1>
 
-      {/* KROK A: NIP */}
-      <Field label="NIP" error={errors.nip?.message}>
+      <Field label="NIP lub REGON" error={identifierError ?? undefined}>
         <div className="flex gap-2">
-          <input className={input} placeholder="1111111111" {...register("nip")} />
+          <input
+            className={input}
+            placeholder="1111111111"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleLookup();
+              }
+            }}
+          />
           <button type="button" className="border px-2" onClick={handleLookup}
             disabled={lookup.isPending}>
             {lookup.isPending ? "Szukam…" : "Pobierz dane"}
@@ -81,22 +104,23 @@ export default function CompanyPage() {
       {lookup.isError && (
         <p className="text-red-600">
           {lookup.error.message}.{" "}
-          <button type="button" className="underline" onClick={() => setShowDetails(true)}>
+          <button type="button" className="underline" onClick={enterManually}>
             Wpisz dane ręcznie
           </button>
         </p>
       )}
       {!showDetails && !lookup.isError && (
-        <button type="button" className="self-start text-sm underline"
-          onClick={() => setShowDetails(true)}>
-          Nie mam NIP pod ręką – wpiszę ręcznie
+        <button type="button" className="self-start text-sm underline" onClick={enterManually}>
+          Nie mam NIP ani REGON pod ręką – wpiszę ręcznie
         </button>
       )}
 
-      {/* KROK B: reszta danych */}
       {showDetails && (
         <>
           <h2 className="mt-2 font-semibold">Dane z rejestru – sprawdź</h2>
+          <Field label="NIP" error={errors.nip?.message}>
+            <input className={input} {...register("nip")} />
+          </Field>
           <Field label="Nazwa" error={errors.name?.message}>
             <input className={input} {...register("name")} />
           </Field>
@@ -163,10 +187,13 @@ export default function CompanyPage() {
             disabled={createCompany.isPending}>
             {createCompany.isPending ? "Zapisuję…" : "Zapisz firmę"}
           </button>
+
+          {createCompany.isError && (
+            <p className="text-red-600">{createCompany.error.message}</p>
+          )}
         </>
       )}
 
-      {/* podgląd: dokładnie to, co poszło na backend */}
       {createCompany.isSuccess && (
         <div>
           <p className="text-green-700">Zapisano. Wysłane dane:</p>

@@ -1,26 +1,38 @@
-import { ApiError } from "../http";
-import type { CompanyInput, CompanyLookup } from "@/lib/schemas/company";
+import { ApiError, http } from "../http";
+import type { components } from "../generated/schema";
+import type { CompanyInput, CompanyPrefill } from "@/lib/schemas/company";
 import { mockRegistry } from "@/lib/mocks/companies";
+import { toCompanyPrefill } from "../mappers/companies";
+
+export type CreatedCompany = CompanyInput & { id: string };
+
+type CompanyLookupResponse = components["schemas"]["CompanyLookupResponse"];
+
+const useMocks = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const companiesApi = {
-  // GET /api/companies/lookup?nip=...
-  lookup: async (nip: string): Promise<CompanyLookup> => {
+const mockApi = {
+  lookup: async (identifier: string): Promise<CompanyPrefill> => {
     await delay(600);
-    const company = mockRegistry[nip];
-    if (!company) throw new ApiError(404, null, "Nie znaleziono firmy o tym NIP");
+    const company = Object.values(mockRegistry).find(
+      (c) => c.nip === identifier || c.regon === identifier,
+    );
+    if (!company) throw new ApiError(404, null, "Nie znaleziono firmy");
     return company;
   },
-
-  // POST /api/companies
-  create: async (body: CompanyInput): Promise<CompanyInput & { id: string }> => {
+  create: async (body: CompanyInput): Promise<CreatedCompany> => {
     await delay(400);
-    console.log("POST /api/companies", body);
     return { id: "mock-1", ...body };
   },
-
-  // backend
-  // lookup: (nip: string) => http.get<CompanyLookup>("/api/companies/lookup", { nip }),
-  // create: (body: CompanyInput) => http.post<CompanyInput & { id: string }>("/api/companies", body),
 };
+
+const realApi = {
+  lookup: async (identifier: string): Promise<CompanyPrefill> => {
+    const data = await http.get<CompanyLookupResponse>("/companies/lookup", { identifier });
+    return toCompanyPrefill(data);
+  },
+  create: mockApi.create,
+};
+
+export const companiesApi = useMocks ? mockApi : realApi;

@@ -5,7 +5,6 @@ export function estimateSize(
   turnoverEur: number,
   balanceSheetEur: number,
 ): SizeCategory {
-  // limit zatrudnienia ORAZ (obrót LUB bilans)
   const fits = (maxEmployees: number, maxTurnover: number, maxBalance: number) =>
     employees < maxEmployees &&
     (turnoverEur <= maxTurnover || balanceSheetEur <= maxBalance);

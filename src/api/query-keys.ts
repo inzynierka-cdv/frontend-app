@@ -8,4 +8,7 @@ export const queryKeys = {
     lists: () => [...callsAll, "list"] as const,
     list: (filters?: CallFilters) => [...callsAll, "list", filters ?? {}] as const,
   },
+  auth: {
+    me: ["auth", "me"] as const,
+  },
 } as const;

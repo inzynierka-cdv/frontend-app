@@ -11,9 +11,7 @@ const requiredNumber = z
   .number({ error: "Podaj liczbę" })
   .min(0, "Nie może być ujemne");
 
-// CO FRONT WYSYŁA NA BACKEND (POST /api/companies)
 export const companySchema = z.object({
-  // z rejestru (użytkownik tylko sprawdza)
   nip: z.string().regex(/^\d{10}$/, "NIP to 10 cyfr, bez kresek"),
   name: z.string().min(1, "Podaj nazwę"),
   regon: z.string(),
@@ -41,3 +39,8 @@ export const companyLookupSchema = companySchema.pick({
   street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true,
 });
 export type CompanyLookup = z.infer<typeof companyLookupSchema>;
+export type CompanyPrefill = Partial<CompanyLookup>;
+
+export const identifierSchema = z
+  .string()
+  .regex(/^(\d{10}|\d{9}|\d{14})$/, "Podaj NIP (10 cyfr) lub REGON (9 albo 14 cyfr)");
