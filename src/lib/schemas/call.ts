@@ -28,3 +28,11 @@ export const callSchema = z.object({
 
 export type Call = z.infer<typeof callSchema>;
 export type SupportForm = z.infer<typeof supportFormSchema>;
+export type Eligibility = z.infer<typeof eligibilitySchema>;
+
+export type CallFilters = {
+  q: string;
+  region: string;
+  supportForm: SupportForm | "";
+  eligibility: Eligibility | "";
+};
