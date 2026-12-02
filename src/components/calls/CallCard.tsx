@@ -1,5 +1,6 @@
 import type { Call } from "@/lib/schemas/call";
 import { eligibilityLabels, supportFormLabels } from "@/lib/labels";
+import ShortlistActions from "@/components/calls/ShortlistActions";
 
 function formatAmount(call: Call): string {
   if (call.amountMax === null) return "kwota nieokreślona";
@@ -16,10 +17,12 @@ export default function CallCard({ call }: { call: Call }) {
       <p>Kwota: {formatAmount(call)}</p>
       <p>Termin: {call.deadline}</p>
       <p>Region: {call.regions ? call.regions.join(", ") : "cała Polska"}</p>
+      <p>Branże (PKD): {call.pkd ? call.pkd.join(", ") : "wszystkie"}</p>
       <p className="font-medium">{eligibilityLabels[call.eligibility]}</p>
       <a href={call.url} target="_blank" rel="noreferrer" className="text-blue-600 underline">
         Źródło
       </a>
+      <ShortlistActions callId={call.id} />
     </div>
   );
 }

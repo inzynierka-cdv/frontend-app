@@ -11,4 +11,10 @@ export const queryKeys = {
   auth: {
     me: ["auth", "me"] as const,
   },
+  shortlist: {
+    all: ["shortlist"] as const,
+  },
+  preferences: {
+    all: ["preferences"] as const,
+  },
 } as const;

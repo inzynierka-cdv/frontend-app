@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { CallFilters } from "@/lib/schemas/call";
 
-const initialFilters: CallFilters = { q: "", region: "", supportForm: "", eligibility: "" };
+const initialFilters: CallFilters = { q: "", region: "", pkd: "", supportForm: "", eligibility: "" };
 
 type CallFiltersState = {
   filters: CallFilters;

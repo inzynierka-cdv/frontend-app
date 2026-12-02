@@ -158,6 +158,8 @@ export interface components {
             legal_form?: string | null;
             /** Vat Status */
             vat_status?: string | null;
+            /** Status */
+            status?: string | null;
             address?: components["schemas"]["Address"] | null;
             /**
              * Pkd

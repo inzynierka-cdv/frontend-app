@@ -24,6 +24,13 @@ export default function CallFiltersBar() {
         ))}
       </select>
 
+      <input
+        className="w-36 border p-1"
+        placeholder="Branża (PKD), np. 62"
+        value={filters.pkd}
+        onChange={(e) => setFilter("pkd", e.target.value)}
+      />
+
       <select className="border p-1" value={filters.supportForm}
         onChange={(e) => setFilter("supportForm", e.target.value as CallFilters["supportForm"])}>
         <option value="">Każdy typ</option>

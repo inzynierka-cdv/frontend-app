@@ -33,6 +33,7 @@ export type Eligibility = z.infer<typeof eligibilitySchema>;
 export type CallFilters = {
   q: string;
   region: string;
+  pkd: string;
   supportForm: SupportForm | "";
   eligibility: Eligibility | "";
 };

@@ -9,6 +9,7 @@ import { companySchema, identifierSchema, type CompanyInput } from "@/lib/schema
 import { estimateSize } from "@/lib/companySize";
 import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/applyServerErrors";
+import { ApiError } from "@/api/http";
 
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
@@ -102,13 +103,15 @@ export default function CompanyPage() {
       </Field>
 
       {lookup.isError && (
-        <p className="text-red-600">
-          {lookup.error.message}.{" "}
-          <button type="button" className="underline" onClick={enterManually}>
-            Wpisz dane ręcznie
-          </button>
-        </p>
-      )}
+  <p className="text-red-600">
+    {lookup.error instanceof ApiError && lookup.error.status === 401
+      ? "Zaloguj się, żeby pobrać dane firmy."
+      : `${lookup.error.message}.`}{" "}
+    <button type="button" className="underline" onClick={enterManually}>
+      Wpisz dane ręcznie
+    </button>
+  </p>
+)}
       {!showDetails && !lookup.isError && (
         <button type="button" className="self-start text-sm underline" onClick={enterManually}>
           Nie mam NIP ani REGON pod ręką – wpiszę ręcznie
