@@ -17,7 +17,9 @@ export type IconName =
   | "sliders"
   | "list"
   | "bookmark"
-  | "home";
+  | "home"
+  | "check-circle"
+  | "x-circle";
 
 const starPath =
   "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.7l5.9-.9L12 3.5z";
@@ -71,6 +73,18 @@ const paths: Record<IconName, ReactNode> = {
   ),
   list: <path d="M9 7h11M9 12h11M9 17h11M4.5 7h.5M4.5 12h.5M4.5 17h.5" />,
   bookmark: <path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z" />,
+  "check-circle": (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8.5 12.25l2.5 2.5 4.5-5" />
+    </>
+  ),
+  "x-circle": (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.25 9.25l5.5 5.5M14.75 9.25l-5.5 5.5" />
+    </>
+  ),
   home: (
     <>
       <path d="M4.5 10.5L12 4.5l7.5 6V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1v-8.5z" />

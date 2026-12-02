@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import { QueryProvider } from "@/providers/query-provider";
+import { brandName } from "@/brand";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dotacje MŚP",
+  title: brandName,
   description: "Sprawdź, do których naborów dotacji kwalifikuje się Twoja firma.",
 };
 

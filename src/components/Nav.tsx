@@ -10,6 +10,7 @@ import Button, { ButtonLink } from "@/components/ui/Button";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
 import { cx } from "@/components/ui/cx";
+import { brandName } from "@/brand";
 
 type NavLink = { href: string; label: string; icon: IconName };
 
@@ -44,22 +45,10 @@ function Brand() {
   return (
     <Link
       href="/"
-      aria-label="Dotacje MŚP – start"
-      className="flex items-center gap-2.5 rounded-control px-2 py-1 text-[15px] font-semibold tracking-tight text-ink"
+      aria-label={`${brandName} – start`}
+      className="rounded-control px-2.5 py-1 text-base font-semibold tracking-tight text-ink"
     >
-      <svg viewBox="0 0 28 28" aria-hidden="true" className="size-7 shrink-0">
-        <rect width="28" height="28" rx="7" className="fill-accent" />
-        <path
-          d="M8 19.5h4v-4h4v-4h4"
-          fill="none"
-          strokeWidth="2.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="stroke-on-accent"
-        />
-        <circle cx="20" cy="8.5" r="1.75" className="fill-on-accent" />
-      </svg>
-      Dotacje MŚP
+      {brandName}
     </Link>
   );
 }
