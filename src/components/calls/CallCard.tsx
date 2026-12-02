@@ -11,7 +11,7 @@ function formatAmount(call: Call): string {
 
 export default function CallCard({ call }: { call: Call }) {
   return (
-    <div className="rounded border p-4">
+    <div className="rounded border p-4" data-testid="call-card">
       <h2 className="font-semibold">{call.title}</h2>
       <p className="text-sm">{call.institution} · {supportFormLabels[call.supportForm]}</p>
       <p>Kwota: {formatAmount(call)}</p>
