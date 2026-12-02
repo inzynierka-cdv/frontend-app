@@ -12,8 +12,19 @@ export const controlClasses = cx(
   "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle",
 );
 
-export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cx(controlClasses, "h-10 px-3 tabular-nums", className)} {...props} />;
+export function Input({ className, suffix, ...props }: ComponentProps<"input"> & { suffix?: string }) {
+  const input = (
+    <input className={cx(controlClasses, "h-10 px-3 tabular-nums", suffix && "pr-12", className)} {...props} />
+  );
+  if (!suffix) return input;
+  return (
+    <div className="relative min-w-0">
+      {input}
+      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-ink-subtle">
+        {suffix}
+      </span>
+    </div>
+  );
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
