@@ -2,47 +2,59 @@
 
 import { useShortlist, useShortlistChange } from "@/hooks/useShortlist";
 import type { ShortlistStatus } from "@/lib/schemas/shortlist";
+import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 
-const button = "border px-2 text-sm";
-const active = "bg-gray-200 font-medium";
+const pressed =
+  "aria-pressed:border-accent/40 aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:hover:border-accent/60 aria-pressed:hover:bg-accent-soft";
 
-export default function ShortlistActions({ callId }: { callId: string }) {
+function useShortlistItem(callId: string) {
   const { data: items = [] } = useShortlist();
   const change = useShortlistChange();
-  const item = items.find((i) => i.callId === callId);
+  return { item: items.find((i) => i.callId === callId), change };
+}
 
-  function toggleStatus(status: ShortlistStatus) {
-    change.mutate({ callId, update: item?.status === status ? null : { status } });
-  }
+export function ShortlistStar({ callId }: { callId: string }) {
+  const { item, change } = useShortlistItem(callId);
+  const starred = Boolean(item?.starred);
 
   function toggleStar() {
     change.mutate({ callId, update: { starred: !item?.starred } });
   }
 
   return (
-    <div className="mt-2 flex gap-2">
-      <button
-        type="button"
-        className={button}
-        onClick={toggleStar}
-        aria-label={item?.starred ? "Usuń gwiazdkę" : "Oznacz gwiazdką"}
-      >
-        {item?.starred ? "★" : "☆"}
-      </button>
-      <button
-        type="button"
-        className={`${button} ${item?.status === "SAVED" ? active : ""}`}
-        onClick={() => toggleStatus("SAVED")}
-      >
-        {item?.status === "SAVED" ? "Zapisane" : "Zapisz"}
-      </button>
-      <button
-        type="button"
-        className={`${button} ${item?.status === "LATER" ? active : ""}`}
-        onClick={() => toggleStatus("LATER")}
-      >
+    <Button
+      variant="ghost"
+      size="sm"
+      className="w-8 px-0 aria-pressed:text-accent"
+      onClick={toggleStar}
+      aria-pressed={starred}
+      aria-label={starred ? "Usuń gwiazdkę" : "Oznacz gwiazdką"}
+    >
+      <Icon name={starred ? "star-filled" : "star"} className="size-[18px]" />
+    </Button>
+  );
+}
+
+export default function ShortlistActions({ callId }: { callId: string }) {
+  const { item, change } = useShortlistItem(callId);
+  const saved = item?.status === "SAVED";
+  const later = item?.status === "LATER";
+
+  function toggleStatus(status: ShortlistStatus) {
+    change.mutate({ callId, update: item?.status === status ? null : { status } });
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="secondary" size="sm" className={pressed} onClick={() => toggleStatus("SAVED")} aria-pressed={saved}>
+        {saved && <Icon name="check" />}
+        {saved ? "Zapisane" : "Zapisz"}
+      </Button>
+      <Button variant="secondary" size="sm" className={pressed} onClick={() => toggleStatus("LATER")} aria-pressed={later}>
+        {later && <Icon name="check" />}
         Na później
-      </button>
+      </Button>
     </div>
   );
 }

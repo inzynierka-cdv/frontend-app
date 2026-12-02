@@ -1,28 +1,59 @@
 import type { Call } from "@/lib/schemas/call";
-import { eligibilityLabels, supportFormLabels } from "@/lib/labels";
-import ShortlistActions from "@/components/calls/ShortlistActions";
-
-function formatAmount(call: Call): string {
-  if (call.amountMax === null) return "kwota nieokreślona";
-  const fmt = new Intl.NumberFormat("pl-PL");
-  const max = `${fmt.format(call.amountMax)} ${call.currency}`;
-  return call.amountMin ? `${fmt.format(call.amountMin)} – ${max}` : `do ${max}`;
-}
+import { supportFormLabels } from "@/lib/labels";
+import Badge from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import Icon from "@/components/ui/Icon";
+import EligibilityBadge from "@/components/calls/EligibilityBadge";
+import ShortlistActions, { ShortlistStar } from "@/components/calls/ShortlistActions";
+import { formatAmount, formatDeadline } from "@/components/calls/format";
+import PkdList from "@/components/calls/PkdList";
 
 export default function CallCard({ call }: { call: Call }) {
+  const details = [
+    { term: "Kwota", value: formatAmount(call) },
+    { term: "Termin", value: formatDeadline(call.deadline) },
+    { term: "Region", value: call.regions ? call.regions.join(", ") : "cała Polska" },
+    { term: "Branże (PKD)", value: <PkdList codes={call.pkd} /> },
+  ];
+
   return (
-    <div className="rounded border p-4" data-testid="call-card">
-      <h2 className="font-semibold">{call.title}</h2>
-      <p className="text-sm">{call.institution} · {supportFormLabels[call.supportForm]}</p>
-      <p>Kwota: {formatAmount(call)}</p>
-      <p>Termin: {call.deadline}</p>
-      <p>Region: {call.regions ? call.regions.join(", ") : "cała Polska"}</p>
-      <p>Branże (PKD): {call.pkd ? call.pkd.join(", ") : "wszystkie"}</p>
-      <p className="font-medium">{eligibilityLabels[call.eligibility]}</p>
-      <a href={call.url} target="_blank" rel="noreferrer" className="text-blue-600 underline">
-        Źródło
-      </a>
-      <ShortlistActions callId={call.id} />
-    </div>
+    <Card as="article" data-testid="call-card" className="flex flex-col">
+      <div className="flex flex-1 flex-col px-4 pt-3 pb-5 sm:px-5 sm:pt-4">
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 pt-1">
+            <EligibilityBadge value={call.eligibility} />
+            <Badge>{supportFormLabels[call.supportForm]}</Badge>
+          </div>
+          <div className="-mr-1.5">
+            <ShortlistStar callId={call.id} />
+          </div>
+        </div>
+        <h2 className="mt-3.5 text-[17px] leading-snug font-semibold tracking-tight text-pretty break-words text-ink">
+          {call.title}
+        </h2>
+        <p className="mt-1 pb-5 text-sm break-words text-ink-muted">{call.institution}</p>
+        <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line-soft pt-4">
+          {details.map((d) => (
+            <div key={d.term} className="min-w-0">
+              <dt className="text-[13px] text-ink-subtle">{d.term}</dt>
+              <dd className="mt-0.5 text-sm font-medium break-words text-ink tabular-nums">{d.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line-soft px-4 py-2.5 sm:px-5">
+        <a
+          href={call.url}
+          target="_blank"
+          rel="noreferrer"
+          className="-ml-1 inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-accent underline-offset-4 hover:underline"
+        >
+          Źródło
+          <Icon name="external" className="size-3.5" />
+          <span className="sr-only">(otwiera się w nowej karcie)</span>
+        </a>
+        <ShortlistActions callId={call.id} />
+      </div>
+    </Card>
   );
 }
