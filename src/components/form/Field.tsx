@@ -1,14 +1,85 @@
-import type { ReactNode } from "react";
+import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
+import Icon from "@/components/ui/Icon";
+import { cx } from "@/components/ui/cx";
 
-type Props = { label: string; hint?: string; error?: string; children: ReactNode };
+type ControlProps = {
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+};
 
-export default function Field({ label, hint, error, children }: Props) {
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm font-medium">{label}</span>
-      {hint && <span className="text-xs text-gray-500">{hint}</span>}
+    <p id={id} role="alert" className="flex items-start gap-1.5 text-sm text-danger">
+      <Icon name="alert" className="mt-0.5 size-3.5" />
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  );
+}
+
+function describedBy(id: string, hint: unknown, error: unknown): string | undefined {
+  const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
+  return ids.length ? ids.join(" ") : undefined;
+}
+
+export default function Field({
+  label,
+  hint,
+  error,
+  className,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  className?: string;
+  children: ReactElement<ControlProps>;
+}) {
+  const id = useId();
+
+  return (
+    <div className={cx("flex min-w-0 flex-col gap-1.5", className)}>
+      <label htmlFor={id} className="text-sm font-medium text-ink">
+        {label}
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="-mt-0.5 text-[13px] leading-snug text-ink-muted">
+          {hint}
+        </p>
+      )}
+      {cloneElement(children, {
+        id,
+        "aria-describedby": describedBy(id, hint, error),
+        "aria-invalid": error ? true : undefined,
+      })}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </div>
+  );
+}
+
+export function FieldSet({
+  legend,
+  hint,
+  error,
+  children,
+}: {
+  legend: string;
+  hint?: ReactNode;
+  error?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+
+  return (
+    <fieldset aria-describedby={describedBy(id, hint, error)} className="flex min-w-0 flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium text-ink">{legend}</legend>
+      {hint && (
+        <p id={`${id}-hint`} className="-mt-1.5 text-[13px] leading-snug text-ink-muted">
+          {hint}
+        </p>
+      )}
       {children}
-      {error && <span className="text-sm text-red-600">{error}</span>}
-    </label>
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </fieldset>
   );
 }
