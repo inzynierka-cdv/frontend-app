@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import { ApiError } from "@/api/http";
+import Alert from "@/components/ui/Alert";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -42,19 +43,23 @@ export default function GoogleButton({ text = "signin_with" }: Props) {
 
   return (
     <GoogleOAuthProvider clientId={clientId}>
-      <div className="flex items-center gap-2 text-sm text-gray-500">
-        <span className="h-px flex-1 bg-gray-300" />
+      <div className="flex items-center gap-3 text-[13px] text-ink-subtle">
+        <span className="h-px flex-1 bg-line" />
         lub
-        <span className="h-px flex-1 bg-gray-300" />
+        <span className="h-px flex-1 bg-line" />
       </div>
-      <GoogleLogin
-        text={text}
-        onSuccess={(response) => {
-          if (response.credential) login.mutate(response.credential);
-        }}
-      />
-      {login.isPending && <p className="text-sm">Loguję…</p>}
-      {login.isError && <p className="text-red-600">{errorMessage(login.error)}</p>}
+      <div className="flex justify-center">
+        <GoogleLogin
+          text={text}
+          shape="rectangular"
+          width="336"
+          onSuccess={(response) => {
+            if (response.credential) login.mutate(response.credential);
+          }}
+        />
+      </div>
+      {login.isPending && <p className="text-center text-sm text-ink-muted">Loguję…</p>}
+      {login.isError && <Alert tone="danger">{errorMessage(login.error)}</Alert>}
     </GoogleOAuthProvider>
   );
 }

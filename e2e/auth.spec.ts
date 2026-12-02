@@ -38,6 +38,6 @@ test("złe hasło pokazuje błąd", async ({ page }) => {
   await form.getByLabel("Email").fill("nie-ma-takiego@example.com");
   await form.getByLabel("Hasło").fill("zlehaslo123");
   await form.getByRole("button", { name: "Zaloguj", exact: true }).click();
-  await expect(form.locator("p.text-red-600")).toBeVisible();
+  await expect(form.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 });
