@@ -52,7 +52,7 @@ export default function RegisterPage() {
         {signUp.isPending ? "Zakładam konto…" : "Zarejestruj"}
       </button>
 
-      <GoogleButton label="Zarejestruj przez Google" />
+      <GoogleButton text="signup_with" />
 
       <Link href="/login" className="text-sm underline">Masz konto? Zaloguj się</Link>
     </form>
