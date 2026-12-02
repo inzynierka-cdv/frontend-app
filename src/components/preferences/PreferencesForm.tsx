@@ -6,8 +6,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import { preferencesSchema, type Preferences } from "@/lib/schemas/preferences";
 import { supportFormLabels, themeLabels, voivodeships } from "@/lib/labels";
-import Field from "@/components/form/Field";
+import Field, { FieldSet } from "@/components/form/Field";
+import FormSection from "@/components/form/FormSection";
+import SubmittedData from "@/components/form/SubmittedData";
 import TriStateField from "@/components/preferences/TriStateField";
+import PageHeader from "@/components/ui/PageHeader";
+import { Input, Select, Textarea } from "@/components/ui/controls";
+import { ChoiceChip } from "@/components/ui/choice";
+import Button from "@/components/ui/Button";
+import Alert from "@/components/ui/Alert";
 
 const defaults: Preferences = {
   projectDescription: "",
@@ -30,7 +37,10 @@ const defaults: Preferences = {
 
 const toNumber = (value: string) => (value === "" ? undefined : Number(value));
 
-const input = "border p-1";
+const rows =
+  "flex flex-col divide-y divide-line-soft [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0";
+
+const chips = "grid gap-2 sm:grid-cols-2 xl:grid-cols-3";
 
 export default function PreferencesForm({ initial }: { initial: Preferences | null }) {
   const queryClient = useQueryClient();
@@ -49,148 +59,182 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
   });
 
   return (
-    <form
-      onSubmit={handleSubmit((values) => save.mutate(values))}
-      className="flex max-w-xl flex-col gap-4"
-    >
-      <h1 className="text-2xl font-bold">Preferencje</h1>
-      <p className="text-sm text-gray-600">
-        Na tej podstawie sprawdzimy, do których naborów się kwalifikujesz. Jeśli czegoś nie
-        wiesz, zaznacz „Nie wiem” – uzupełnisz to później.
-      </p>
-
-      <h2 className="mt-2 font-semibold">Twój projekt</h2>
-
-      <Field label="Czego dotyczy projekt? (opcjonalnie)" error={errors.projectDescription?.message}>
-        <textarea rows={4} className={input} {...register("projectDescription")} />
-      </Field>
-
-      <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-medium">Obszary projektu</legend>
-        {Object.entries(themeLabels).map(([value, label]) => (
-          <label key={value} className="flex items-center gap-2">
-            <input type="checkbox" value={value} {...register("themes")} />
-            {label}
-          </label>
-        ))}
-        {errors.themes && <span className="text-sm text-red-600">{errors.themes.message}</span>}
-      </fieldset>
-
-      <Field
-        label="Województwo realizacji projektu"
-        hint="Może być inne niż siedziba firmy."
-        error={errors.projectVoivodeship?.message}
-      >
-        <select className={input} {...register("projectVoivodeship")}>
-          <option value="">— wybierz —</option>
-          {voivodeships.map((v) => (
-            <option key={v} value={v}>{v}</option>
-          ))}
-        </select>
-      </Field>
-
-      <div className="flex gap-3">
-        <Field label="Kwota od (PLN)" error={errors.amountMinPln?.message}>
-          <input type="number" className={input}
-            {...register("amountMinPln", { setValueAs: toNumber })} />
-        </Field>
-        <Field label="Kwota do (PLN)" error={errors.amountMaxPln?.message}>
-          <input type="number" className={input}
-            {...register("amountMaxPln", { setValueAs: toNumber })} />
-        </Field>
-      </div>
-
-      <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-medium">Interesujące formy wsparcia</legend>
-        <p className="text-xs text-gray-500">Nic nie zaznaczone = wszystkie.</p>
-        {Object.entries(supportFormLabels).map(([value, label]) => (
-          <label key={value} className="flex items-center gap-2">
-            <input type="checkbox" value={value} {...register("supportForms")} />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-
-      <TriStateField
-        label="Czy projekt już się rozpoczął?"
-        hint="Np. podpisane umowy, zamówienia, rozpoczęte prace."
-        registration={register("alreadyStarted")}
-        error={errors.alreadyStarted?.message}
-      />
-      {alreadyStarted === "YES" ? (
-        <p className="rounded bg-yellow-100 p-2 text-sm">
-          Uwaga: w wielu naborach rozpoczęcie projektu przed złożeniem wniosku wyklucza
-          dofinansowanie.
-        </p>
-      ) : (
-        <Field label="Planowany start projektu (opcjonalnie)" error={errors.plannedStartDate?.message}>
-          <input type="date" className={input} {...register("plannedStartDate")} />
-        </Field>
-      )}
-
-      <Field
-        label="Jaki wkład własny możesz pokryć? (%, opcjonalnie)"
-        error={errors.ownContributionPercent?.message}
-      >
-        <input type="number" className={input}
-          {...register("ownContributionPercent", { setValueAs: toNumber })} />
-      </Field>
-
-      <TriStateField
-        label="Czy możesz odzyskać VAT od kosztów projektu?"
-        registration={register("vatRecoverable")}
-        error={errors.vatRecoverable?.message}
-      />
-      <TriStateField
-        label="Czy na te same koszty dostajesz już inną pomoc publiczną?"
-        registration={register("otherPublicAidSameCosts")}
-        error={errors.otherPublicAidSameCosts?.message}
+    <form onSubmit={handleSubmit((values) => save.mutate(values))}>
+      <PageHeader
+        title="Preferencje"
+        description="Na tej podstawie sprawdzimy, do których naborów się kwalifikujesz. Jeśli czegoś nie wiesz, zaznacz „Nie wiem” – uzupełnisz to później."
       />
 
-      <h2 className="mt-2 font-semibold">Sytuacja firmy</h2>
+      <FormSection title="Twój projekt" description="Czego dotyczy projekt i gdzie będzie realizowany.">
+        <div className={rows}>
+          <Field
+            label="Czego dotyczy projekt? (opcjonalnie)"
+            hint="Kilka zdań wystarczy – do 2000 znaków."
+            error={errors.projectDescription?.message}
+          >
+            <Textarea rows={4} {...register("projectDescription")} />
+          </Field>
 
-      <Field
-        label="Pomoc de minimis z ostatnich 3 lat (EUR, opcjonalnie)"
-        hint="Limit to 300 000 EUR. Kwotę znajdziesz w zaświadczeniach o pomocy de minimis."
-        error={errors.deMinimisLast3YearsEur?.message}
-      >
-        <input type="number" className={input}
-          {...register("deMinimisLast3YearsEur", { setValueAs: toNumber })} />
-      </Field>
+          <FieldSet legend="Obszary projektu" error={errors.themes?.message}>
+            <div className={chips}>
+              {Object.entries(themeLabels).map(([value, label]) => (
+                <ChoiceChip key={value} value={value} label={label} {...register("themes")} />
+              ))}
+            </div>
+          </FieldSet>
 
-      <TriStateField
-        label="Czy firma jest w trudnej sytuacji finansowej?"
-        hint="Np. straciła ponad połowę kapitału albo toczy się postępowanie upadłościowe."
-        registration={register("inDifficulty")}
-        error={errors.inDifficulty?.message}
-      />
-      <TriStateField
-        label="Czy ciąży na firmie nakaz zwrotu pomocy publicznej?"
-        registration={register("recoveryOrderPending")}
-        error={errors.recoveryOrderPending?.message}
-      />
-      <TriStateField
-        label="Czy firma zalega z podatkami lub składkami ZUS?"
-        registration={register("taxOrZusArrears")}
-        error={errors.taxOrZusArrears?.message}
-      />
-      <TriStateField
-        label="Czy firma ma powiązania z podmiotami objętymi sankcjami (Rosja, Białoruś)?"
-        registration={register("sanctionsLinks")}
-        error={errors.sanctionsLinks?.message}
-      />
-
-      <button type="submit" className="self-start border px-3 py-1" disabled={save.isPending}>
-        {save.isPending ? "Zapisuję…" : "Zapisz preferencje"}
-      </button>
-
-      {save.isError && <p className="text-red-600">{save.error.message}</p>}
-      {save.isSuccess && (
-        <div>
-          <p className="text-green-700">Zapisano. Wysłane dane:</p>
-          <pre className="text-xs">{JSON.stringify(save.variables, null, 2)}</pre>
+          <div>
+            <Field
+              label="Województwo realizacji projektu"
+              className="sm:max-w-sm"
+              hint="Może być inne niż siedziba firmy."
+              error={errors.projectVoivodeship?.message}
+            >
+              <Select {...register("projectVoivodeship")}>
+                <option value="">— wybierz —</option>
+                {voivodeships.map((v) => (
+                  <option key={v} value={v}>{v}</option>
+                ))}
+              </Select>
+            </Field>
+          </div>
         </div>
-      )}
+      </FormSection>
+
+      <FormSection
+        title="Finansowanie i termin"
+        description="Ile potrzebujesz, w jakiej formie i kiedy chcesz zacząć."
+      >
+        <div className={rows}>
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+            <Field label="Kwota od (opcjonalnie)" error={errors.amountMinPln?.message}>
+              <Input type="number" suffix="PLN" {...register("amountMinPln", { setValueAs: toNumber })} />
+            </Field>
+            <Field label="Kwota do (opcjonalnie)" error={errors.amountMaxPln?.message}>
+              <Input type="number" suffix="PLN" {...register("amountMaxPln", { setValueAs: toNumber })} />
+            </Field>
+          </div>
+
+          <FieldSet legend="Interesujące formy wsparcia" hint="Nic nie zaznaczone = wszystkie.">
+            <div className={chips}>
+              {Object.entries(supportFormLabels).map(([value, label]) => (
+                <ChoiceChip key={value} value={value} label={label} {...register("supportForms")} />
+              ))}
+            </div>
+          </FieldSet>
+
+          <div className="flex flex-col gap-4">
+            <TriStateField
+              label="Czy projekt już się rozpoczął?"
+              hint="Np. podpisane umowy, zamówienia, rozpoczęte prace."
+              registration={register("alreadyStarted")}
+              error={errors.alreadyStarted?.message}
+            />
+            {alreadyStarted === "YES" ? (
+              <Alert tone="warning" title="Uwaga">
+                W wielu naborach rozpoczęcie projektu przed złożeniem wniosku wyklucza dofinansowanie.
+              </Alert>
+            ) : (
+              <div>
+                <Field
+                  label="Planowany start projektu (opcjonalnie)"
+                  className="sm:max-w-xs"
+                  error={errors.plannedStartDate?.message}
+                >
+                  <Input type="date" {...register("plannedStartDate")} />
+                </Field>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <Field
+              label="Jaki wkład własny możesz pokryć? (opcjonalnie)"
+              className="sm:max-w-xs"
+              error={errors.ownContributionPercent?.message}
+            >
+              <Input
+                type="number"
+                suffix="%"
+                {...register("ownContributionPercent", { setValueAs: toNumber })}
+              />
+            </Field>
+          </div>
+
+          <TriStateField
+            label="Czy możesz odzyskać VAT od kosztów projektu?"
+            registration={register("vatRecoverable")}
+            error={errors.vatRecoverable?.message}
+          />
+          <TriStateField
+            label="Czy na te same koszty dostajesz już inną pomoc publiczną?"
+            registration={register("otherPublicAidSameCosts")}
+            error={errors.otherPublicAidSameCosts?.message}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Sytuacja firmy"
+        description="Warunki, które w regulaminach naborów często wykluczają z udziału."
+      >
+        <div className={rows}>
+          <div>
+            <Field
+              label="Pomoc de minimis z ostatnich 3 lat (opcjonalnie)"
+              className="sm:max-w-sm"
+              hint="Limit to 300 000 EUR. Kwotę znajdziesz w zaświadczeniach o pomocy de minimis."
+              error={errors.deMinimisLast3YearsEur?.message}
+            >
+              <Input
+                type="number"
+                suffix="EUR"
+                {...register("deMinimisLast3YearsEur", { setValueAs: toNumber })}
+              />
+            </Field>
+          </div>
+
+          <TriStateField
+            label="Czy firma jest w trudnej sytuacji finansowej?"
+            hint="Np. straciła ponad połowę kapitału albo toczy się postępowanie upadłościowe."
+            registration={register("inDifficulty")}
+            error={errors.inDifficulty?.message}
+          />
+          <TriStateField
+            label="Czy ciąży na firmie nakaz zwrotu pomocy publicznej?"
+            registration={register("recoveryOrderPending")}
+            error={errors.recoveryOrderPending?.message}
+          />
+          <TriStateField
+            label="Czy firma zalega z podatkami lub składkami ZUS?"
+            registration={register("taxOrZusArrears")}
+            error={errors.taxOrZusArrears?.message}
+          />
+          <TriStateField
+            label="Czy firma ma powiązania z podmiotami objętymi sankcjami (Rosja, Białoruś)?"
+            registration={register("sanctionsLinks")}
+            error={errors.sanctionsLinks?.message}
+          />
+        </div>
+      </FormSection>
+
+      <div className="flex flex-col gap-4 border-t border-line pt-6 lg:pl-[calc(16rem+2.5rem)]">
+        {save.isError && (
+          <Alert tone="danger" title="Nie udało się zapisać preferencji">
+            {save.error.message}
+          </Alert>
+        )}
+        {save.isSuccess && (
+          <Alert tone="success" title="Zapisano preferencje">
+            <SubmittedData data={save.variables} />
+          </Alert>
+        )}
+        <div>
+          <Button type="submit" disabled={save.isPending}>
+            {save.isPending ? "Zapisuję…" : "Zapisz preferencje"}
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

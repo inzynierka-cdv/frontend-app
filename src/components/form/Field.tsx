@@ -8,7 +8,7 @@ type ControlProps = {
   "aria-invalid"?: boolean;
 };
 
-function FieldError({ id, children }: { id: string; children: ReactNode }) {
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
     <p id={id} role="alert" className="flex items-start gap-1.5 text-sm text-danger">
       <Icon name="alert" className="mt-0.5 size-3.5" />
@@ -71,15 +71,19 @@ export function FieldSet({
   const id = useId();
 
   return (
-    <fieldset aria-describedby={describedBy(id, hint, error)} className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium text-ink">{legend}</legend>
-      {hint && (
-        <p id={`${id}-hint`} className="-mt-1.5 text-[13px] leading-snug text-ink-muted">
-          {hint}
-        </p>
-      )}
-      {children}
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-    </fieldset>
+    <div className="min-w-0">
+      <fieldset aria-describedby={describedBy(id, hint, error)} className="min-w-0">
+        <legend className="text-sm font-medium text-ink">{legend}</legend>
+        {hint && (
+          <p id={`${id}-hint`} className="mt-1 text-[13px] leading-snug text-ink-muted">
+            {hint}
+          </p>
+        )}
+        <div className="mt-2.5 flex flex-col gap-2">
+          {children}
+          {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+        </div>
+      </fieldset>
+    </div>
   );
 }

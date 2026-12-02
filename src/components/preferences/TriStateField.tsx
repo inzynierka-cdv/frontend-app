@@ -1,6 +1,9 @@
+import { useId } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { triStateLabels } from "@/lib/labels";
 import type { TriState } from "@/lib/schemas/preferences";
+import { FieldError } from "@/components/form/Field";
+import { SegmentedRadio } from "@/components/ui/choice";
 
 type Props = {
   label: string;
@@ -9,22 +12,37 @@ type Props = {
   error?: string;
 };
 
-const values = Object.keys(triStateLabels) as TriState[];
+const options = (Object.keys(triStateLabels) as TriState[]).map((value) => ({
+  value,
+  label: triStateLabels[value],
+}));
 
 export default function TriStateField({ label, hint, registration, error }: Props) {
+  const id = useId();
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="text-sm font-medium">{label}</legend>
-      {hint && <p className="text-xs text-gray-500">{hint}</p>}
-      <div className="flex gap-4">
-        {values.map((value) => (
-          <label key={value} className="flex items-center gap-1">
-            <input type="radio" value={value} {...registration} />
-            {triStateLabels[value]}
-          </label>
-        ))}
+    <div
+      role="radiogroup"
+      aria-labelledby={`${id}-label`}
+      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8"
+    >
+      <div className="min-w-0">
+        <p id={`${id}-label`} className="text-[15px] leading-snug font-medium text-ink">
+          {label}
+        </p>
+        {hint && (
+          <p id={`${id}-hint`} className="mt-1 text-[13px] leading-snug text-ink-muted">
+            {hint}
+          </p>
+        )}
       </div>
-      {error && <span className="text-sm text-red-600">{error}</span>}
-    </fieldset>
+      <SegmentedRadio options={options} inputProps={registration} describedBy={describedBy} />
+      {error && (
+        <div className="sm:col-span-2">
+          <FieldError id={`${id}-error`}>{error}</FieldError>
+        </div>
+      )}
+    </div>
   );
 }
