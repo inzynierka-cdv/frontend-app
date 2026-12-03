@@ -4,7 +4,8 @@ import { mockCalls } from "@/lib/mocks/calls";
 const normalizePkd = (code: string) => code.replace(/\./g, "").trim().toUpperCase();
 
 function matches(call: Call, f: CallFilters): boolean {
-  if (f.q && !call.title.toLowerCase().includes(f.q.toLowerCase())) return false;
+  const q = f.q.trim().toLowerCase();
+  if (q && !call.title.toLowerCase().includes(q)) return false;
   if (f.region && call.regions !== null && !call.regions.includes(f.region)) return false;
   if (f.pkd && call.pkd !== null) {
     const prefix = normalizePkd(f.pkd);
@@ -20,6 +21,4 @@ export const callsApi = {
     await new Promise((resolve) => setTimeout(resolve, 300));
     return mockCalls.filter((call) => matches(call, filters));
   },
-  //  jakbackendbedzie:
-  // list: (filters: CallFilters) => http.get<Call[]>("/api/calls", filters),
 };

@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { isValidNip, isValidRegon } from "@/lib/identifiers";
+
+const nipFormat = /^\d{10}$/;
+const regonFormat = /^(\d{9}|\d{14})$/;
+const identifierFormat = /^(\d{10}|\d{9}|\d{14})$/;
 
 export const legalFormSchema = z.enum(
   ["JDG", "SC", "SP_JAWNA", "SP_KOMANDYTOWA", "SP_ZOO", "SA", "OTHER"],
@@ -12,9 +17,15 @@ const requiredNumber = z
   .min(0, "Nie może być ujemne");
 
 export const companySchema = z.object({
-  nip: z.string().regex(/^\d{10}$/, "NIP to 10 cyfr, bez kresek"),
+  nip: z
+    .string()
+    .regex(nipFormat, "NIP to 10 cyfr, bez kresek")
+    .refine((v) => !nipFormat.test(v) || isValidNip(v), "Niepoprawny NIP – sprawdź cyfry"),
   name: z.string().min(1, "Podaj nazwę"),
-  regon: z.string(),
+  regon: z
+    .string()
+    .refine((v) => v === "" || regonFormat.test(v), "REGON to 9 albo 14 cyfr")
+    .refine((v) => !regonFormat.test(v) || isValidRegon(v), "Niepoprawny REGON – sprawdź cyfry"),
   krs: z.string(),
   legalForm: legalFormSchema,
   street: z.string().min(1, "Wymagane"),
@@ -43,4 +54,8 @@ export type CompanyPrefill = Partial<CompanyLookup>;
 
 export const identifierSchema = z
   .string()
-  .regex(/^(\d{10}|\d{9}|\d{14})$/, "Podaj NIP (10 cyfr) lub REGON (9 albo 14 cyfr)");
+  .regex(identifierFormat, "Podaj NIP (10 cyfr) lub REGON (9 albo 14 cyfr)")
+  .refine(
+    (v) => !identifierFormat.test(v) || (v.length === 10 ? isValidNip(v) : isValidRegon(v)),
+    "Ten numer nie jest poprawnym NIP ani REGON. Sprawdź cyfry.",
+  );

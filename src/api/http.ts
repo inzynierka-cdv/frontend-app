@@ -51,7 +51,8 @@ async function request<T>(
 
   if (!res.ok) {
     const detail = (data as { detail?: unknown } | null)?.detail;
-    throw new ApiError(res.status, data, typeof detail === "string" ? detail : undefined);
+    const message = typeof detail === "string" ? detail : (detail as { message?: unknown } | null)?.message;
+    throw new ApiError(res.status, data, typeof message === "string" ? message : undefined);
   }
 
   return data as T;

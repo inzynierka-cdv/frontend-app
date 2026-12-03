@@ -105,26 +105,21 @@ test("za krótki numer zatrzymuje wyszukiwanie przed wysłaniem", async ({ page 
   expect(called).toBe(false);
 });
 
-test("błędny numer pokazuje zrozumiały komunikat i pozwala wpisać dane ręcznie", async ({ page }) => {
-  await page.route("**/companies/lookup**", (route) =>
-    route.fulfill({
-      status: 422,
-      json: { detail: { code: "invalid_identifier", message: "Invalid NIP or REGON" } },
-    }),
-  );
+test("NIP z błędną sumą kontrolną zatrzymuje wyszukiwanie przed wysłaniem", async ({ page }) => {
+  let called = false;
+  await page.route("**/companies/lookup**", (route) => {
+    called = true;
+    return route.fulfill({ json: registryEntry });
+  });
 
   await page.getByLabel("NIP lub REGON").fill("1234567890");
   await page.getByRole("button", { name: "Pobierz dane" }).click();
 
-  const alert = page.getByRole("alert").filter({ hasText: "Nie udało się pobrać danych" });
-  await expect(alert).toContainText("Ten numer nie jest poprawnym NIP ani REGON");
-  await expect(alert).not.toContainText("HTTP");
-
-  await alert.getByRole("button", { name: "Wpisz dane ręcznie" }).click();
-  await expect(page.getByLabel("NIP", { exact: true })).toHaveValue("1234567890");
+  await expect(page.getByText("Ten numer nie jest poprawnym NIP ani REGON. Sprawdź cyfry.")).toBeVisible();
+  expect(called).toBe(false);
 });
 
-test("firma spoza rejestrów pokazuje komunikat o braku wyników", async ({ page }) => {
+test("firma spoza rejestrów pokazuje komunikat i pozwala wpisać dane ręcznie", async ({ page }) => {
   await page.route("**/companies/lookup**", (route) =>
     route.fulfill({
       status: 404,
@@ -135,7 +130,10 @@ test("firma spoza rejestrów pokazuje komunikat o braku wyników", async ({ page
   await page.getByLabel("NIP lub REGON").fill("1234563218");
   await page.getByRole("button", { name: "Pobierz dane" }).click();
 
-  await expect(page.getByRole("alert").filter({ hasText: "Nie udało się pobrać danych" })).toContainText(
-    "Nie znaleźliśmy firmy o tym numerze w rejestrach.",
-  );
+  const alert = page.getByRole("alert").filter({ hasText: "Nie udało się pobrać danych" });
+  await expect(alert).toContainText("Nie znaleźliśmy firmy o tym numerze w rejestrach.");
+  await expect(alert).not.toContainText("HTTP");
+
+  await alert.getByRole("button", { name: "Wpisz dane ręcznie" }).click();
+  await expect(page.getByLabel("NIP", { exact: true })).toHaveValue("1234563218");
 });

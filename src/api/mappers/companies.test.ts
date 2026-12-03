@@ -7,7 +7,7 @@ type Response = components["schemas"]["CompanyLookupResponse"];
 const base: Response = {
   name: "PRZYKŁADOWA SPÓŁKA AKCYJNA",
   nip: "1111111111",
-  regon: "123456789",
+  regon: "123456785",
   krs: "0000123456",
   legal_form: "SPÓŁKA AKCYJNA",
   address: {
