@@ -19,7 +19,10 @@ export type IconName =
   | "bookmark"
   | "home"
   | "check-circle"
-  | "x-circle";
+  | "x-circle"
+  | "monitor"
+  | "sun"
+  | "moon";
 
 const starPath =
   "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.7l5.9-.9L12 3.5z";
@@ -90,6 +93,19 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M4.5 10.5L12 4.5l7.5 6V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1v-8.5z" />
     </>
   ),
+  monitor: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5" />
+      <path d="M9 20h6M12 16v4" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="3.75" />
+      <path d="M12 2.75v1.5M12 19.75v1.5M2.75 12h1.5M19.75 12h1.5M5.46 5.46l1.06 1.06M17.48 17.48l1.06 1.06M5.46 18.54l1.06-1.06M17.48 6.52l1.06-1.06" />
+    </>
+  ),
+  moon: <path d="M19.5 14.2A7.5 7.5 0 0 1 9.8 4.5a7.5 7.5 0 1 0 9.7 9.7z" />,
 };
 
 export default function Icon({ name, className }: { name: IconName; className?: string }) {

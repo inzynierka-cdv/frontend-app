@@ -11,6 +11,7 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
 import { cx } from "@/components/ui/cx";
 import { initials } from "@/components/initials";
+import ThemeSwitch from "@/components/theme/ThemeSwitch";
 import { brandName } from "@/brand";
 
 type NavLink = { href: string; label: string; icon: IconName };
@@ -192,7 +193,10 @@ export default function Nav() {
             ))}
           </div>
 
-          <div className="mt-6 border-t border-line pt-4 lg:mt-auto">{account}</div>
+          <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4 lg:mt-auto">
+            <ThemeSwitch />
+            {account}
+          </div>
         </div>
       </nav>
     </>

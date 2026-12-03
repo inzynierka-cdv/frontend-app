@@ -1,57 +1,37 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #f1f3f7;
-  --surface: #ffffff;
-  --surface-muted: #f6f7f9;
-  --active: #e4e7ee;
-  --line: #e4e7ec;
-  --line-soft: #eef0f3;
-  --line-strong: #d0d5dd;
-  --ink: #141820;
-  --ink-muted: #545d6c;
-  --ink-subtle: #626a78;
-  --accent: #2848c9;
-  --accent-hover: #1f3aa8;
-  --accent-soft: #ebefff;
-  --on-accent: #ffffff;
-  --success: #2f7350;
-  --success-soft: #edf5f0;
-  --warning: #94600f;
-  --warning-soft: #f8f1e4;
-  --danger: #b03a2e;
-  --danger-soft: #f9ecea;
-  --elev-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px -4px rgb(16 24 40 / 0.08);
-  --elev-raised: 0 12px 32px -12px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.06);
+  color-scheme: light dark;
+  --canvas: light-dark(#f1f3f7, #0c0d10);
+  --surface: light-dark(#ffffff, #141519);
+  --surface-muted: light-dark(#f6f7f9, #1a1c20);
+  --active: light-dark(#e4e7ee, #24262c);
+  --line: light-dark(#e4e7ec, #26282e);
+  --line-soft: light-dark(#eef0f3, #1f2125);
+  --line-strong: light-dark(#d0d5dd, #3a3d45);
+  --ink: light-dark(#141820, #ececef);
+  --ink-muted: light-dark(#545d6c, #a8acb5);
+  --ink-subtle: light-dark(#626a78, #8e939d);
+  --accent: light-dark(#2848c9, #79a6f6);
+  --accent-hover: light-dark(#1f3aa8, #95b9f8);
+  --accent-soft: light-dark(#ebefff, #172234);
+  --on-accent: light-dark(#ffffff, #0e1116);
+  --success: light-dark(#2f7350, #7fb898);
+  --success-soft: light-dark(#edf5f0, #18211c);
+  --warning: light-dark(#94600f, #d3ab69);
+  --warning-soft: light-dark(#f8f1e4, #25211a);
+  --danger: light-dark(#b03a2e, #e0918a);
+  --danger-soft: light-dark(#f9ecea, #2a1d1d);
+  --elev-card: 0 1px 2px light-dark(rgb(16 24 40 / 0.05), rgb(0 0 0 / 0.5)), 0 4px 12px -4px light-dark(rgb(16 24 40 / 0.08), rgb(0 0 0 / 0.5));
+  --elev-raised: 0 12px 32px -12px light-dark(rgb(16 24 40 / 0.18), transparent), 0 2px 6px light-dark(rgb(16 24 40 / 0.06), transparent), 0 8px 24px -8px light-dark(transparent, rgb(0 0 0 / 0.5));
+}
+
+:root[data-theme="light"] {
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #0c0d10;
-    --surface: #141519;
-    --surface-muted: #1a1c20;
-    --active: #24262c;
-    --line: #26282e;
-    --line-soft: #1f2125;
-    --line-strong: #3a3d45;
-    --ink: #ececef;
-    --ink-muted: #a8acb5;
-    --ink-subtle: #8e939d;
-    --accent: #79a6f6;
-    --accent-hover: #95b9f8;
-    --accent-soft: #172234;
-    --on-accent: #0e1116;
-    --success: #7fb898;
-    --success-soft: #18211c;
-    --warning: #d3ab69;
-    --warning-soft: #25211a;
-    --danger: #e0918a;
-    --danger-soft: #2a1d1d;
-    --elev-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px -4px rgb(0 0 0 / 0.5);
-    --elev-raised: 0 8px 24px -8px rgb(0 0 0 / 0.5);
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
