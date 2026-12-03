@@ -9,8 +9,8 @@ import { companySchema, identifierSchema, type CompanyInput } from "@/lib/schema
 import { estimateSize } from "@/lib/companySize";
 import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/applyServerErrors";
-import { ApiError } from "@/api/http";
 import Field from "@/components/form/Field";
+import { lookupErrorMessage } from "@/components/company/lookupError";
 import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
 import SubmittedData from "@/components/form/SubmittedData";
@@ -92,7 +92,7 @@ export default function CompanyPage() {
             <Input
               inputMode="numeric"
               autoComplete="off"
-              placeholder="1111111111"
+              placeholder="np. 1111111111"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               onKeyDown={(e) => {
@@ -124,9 +124,7 @@ export default function CompanyPage() {
               </Button>
             }
           >
-            {lookup.error instanceof ApiError && lookup.error.status === 401
-              ? "Zaloguj się, żeby pobrać dane firmy."
-              : `${lookup.error.message}.`}
+            {lookupErrorMessage(lookup.error)}
           </Alert>
         )}
 
@@ -186,7 +184,7 @@ export default function CompanyPage() {
                 </Select>
               </Field>
               <Field label="Główne PKD" error={errors.pkdMain?.message}>
-                <Input placeholder="62.01.Z" {...register("pkdMain")} />
+                <Input placeholder="np. 62.01.Z" {...register("pkdMain")} />
               </Field>
             </div>
           </FormSection>

@@ -22,3 +22,44 @@ test("wyczyść przywraca wszystkie nabory", async ({ page }) => {
   await page.getByRole("button", { name: "Wyczyść" }).click();
   await expect(page.getByTestId("call-card")).toHaveCount(8);
 });
+test("filtr regionu zostawia nabory z regionu i ogólnopolskie", async ({ page }) => {
+  await page.getByLabel("Region").selectOption("mazowieckie");
+  const cards = page.getByTestId("call-card");
+  await expect(cards).toHaveCount(5);
+  await expect(cards.filter({ hasText: "Bon na cyfryzację – Mazowsze" })).toBeVisible();
+  await expect(cards.filter({ hasText: "Szkolenia pracowników – Śląsk" })).toHaveCount(0);
+  await expect(cards.filter({ hasText: "cała Polska" })).toHaveCount(4);
+});
+
+test("filtr typu dotacji", async ({ page }) => {
+  await page.getByLabel("Forma wsparcia").selectOption({ label: "Pożyczka" });
+  const cards = page.getByTestId("call-card");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Pożyczka na OZE");
+});
+
+test("filtr szansy", async ({ page }) => {
+  await page.getByLabel("Szansa").selectOption({ label: "Kwalifikujesz się" });
+  const cards = page.getByTestId("call-card");
+  await expect(cards).toHaveCount(3);
+  for (const card of await cards.all()) {
+    await expect(card).toContainText("Kwalifikujesz się");
+  }
+});
+
+test("filtry działają razem i można je wyczyścić", async ({ page }) => {
+  await page.getByLabel("Szansa").selectOption({ label: "Kwalifikujesz się" });
+  await page.getByLabel("Region").selectOption("mazowieckie");
+  await page.getByLabel("Forma wsparcia").selectOption({ label: "Grant kaskadowy" });
+  await expect(page.getByTestId("call-card")).toHaveCount(1);
+  await expect(page.getByTestId("call-card")).toContainText("AI w produkcji");
+
+  await page.getByLabel("Forma wsparcia").selectOption({ label: "Bon" });
+  await expect(page.getByText("Brak naborów dla wybranych filtrów")).toBeVisible();
+
+  await page.getByRole("button", { name: "Wyczyść filtry" }).click();
+  await expect(page.getByTestId("call-card")).toHaveCount(8);
+  await expect(page.getByLabel("Szansa")).toHaveValue("");
+  await expect(page.getByLabel("Region")).toHaveValue("");
+  await expect(page.getByLabel("Forma wsparcia")).toHaveValue("");
+});
