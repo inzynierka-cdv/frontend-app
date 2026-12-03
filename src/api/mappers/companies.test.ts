@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { toCompanyPrefill } from "./companies";
+import type { components } from "../generated/schema";
+
+type Response = components["schemas"]["CompanyLookupResponse"];
+
+const base: Response = {
+  name: "PRZYKŁADOWA SPÓŁKA AKCYJNA",
+  nip: "1111111111",
+  regon: "123456785",
+  krs: "0000123456",
+  legal_form: "SPÓŁKA AKCYJNA",
+  address: {
+    street: "TESTOWA",
+    house_number: "5",
+    apartment_number: "2",
+    postal_code: "00-001",
+    city: "WARSZAWA",
+    voivodeship: "MAZOWIECKIE",
+  },
+  pkd: [
+    { code: "47.11.Z", primary: false },
+    { code: "47.19.Z", primary: true },
+  ],
+  sources: ["KRS"],
+  fetched_at: "2026-12-02T10:00:00Z",
+};
+
+describe("toCompanyPrefill", () => {
+  it("rozpoznaje formę prawną", () => {
+    expect(toCompanyPrefill(base).legalForm).toBe("SA");
+    expect(toCompanyPrefill({ ...base, legal_form: "OSOBA FIZYCZNA" }).legalForm).toBe("JDG");
+  });
+
+  it("skleja ulicę z numerem domu i mieszkania", () => {
+    expect(toCompanyPrefill(base).street).toBe("TESTOWA 5/2");
+  });
+
+  it("zamienia województwo na nazwę z listy", () => {
+    expect(toCompanyPrefill(base).voivodeship).toBe("mazowieckie");
+    const prefixed = { ...base, address: { ...base.address, voivodeship: "województwo mazowieckie" } };
+    expect(toCompanyPrefill(prefixed).voivodeship).toBe("mazowieckie");
+  });
+
+  it("pomija województwo, którego nie ma na liście", () => {
+    const unknown = { ...base, address: { ...base.address, voivodeship: "BAWARIA" } };
+    expect(toCompanyPrefill(unknown)).not.toHaveProperty("voivodeship");
+  });
+
+  it("wybiera główne PKD", () => {
+    expect(toCompanyPrefill(base).pkdMain).toBe("47.19.Z");
+  });
+
+  it("pomija puste pola, żeby nie nadpisać formularza", () => {
+    const result = toCompanyPrefill({ ...base, name: null, krs: null });
+    expect(result).not.toHaveProperty("name");
+    expect(result).not.toHaveProperty("krs");
+  });
+});
