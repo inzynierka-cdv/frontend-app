@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Nav />
             <main className="flex min-w-0 flex-1 flex-col lg:py-2 lg:pr-2">
               <div className="flex-1 bg-surface lg:rounded-panel lg:border lg:border-line">
-                <div className="max-w-[1120px] px-4 pt-6 pb-16 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
+                <div className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
                   {children}
                 </div>
               </div>

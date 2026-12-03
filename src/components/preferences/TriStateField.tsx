@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { triStateLabels } from "@/lib/labels";
 import type { TriState } from "@/lib/schemas/preferences";
-import { FieldError } from "@/components/form/Field";
+import { describedBy, FieldError } from "@/components/form/Field";
 import { SegmentedRadio } from "@/components/ui/choice";
 
 type Props = {
@@ -19,7 +19,6 @@ const options = (Object.keys(triStateLabels) as TriState[]).map((value) => ({
 
 export default function TriStateField({ label, hint, registration, error }: Props) {
   const id = useId();
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
   return (
     <div
@@ -37,7 +36,7 @@ export default function TriStateField({ label, hint, registration, error }: Prop
           </p>
         )}
       </div>
-      <SegmentedRadio options={options} inputProps={registration} describedBy={describedBy} />
+      <SegmentedRadio options={options} inputProps={registration} describedBy={describedBy(id, hint, error)} />
       {error && (
         <div className="sm:col-span-2">
           <FieldError id={`${id}-error`}>{error}</FieldError>

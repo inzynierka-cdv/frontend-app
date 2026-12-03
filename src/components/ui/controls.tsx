@@ -3,7 +3,7 @@ import { cx } from "./cx";
 import Icon from "./Icon";
 
 export const controlClasses = cx(
-  "w-full min-w-0 rounded-control border border-line-strong bg-surface text-[15px] text-ink",
+  "w-full min-w-0 rounded-control border border-line-strong bg-surface text-base text-ink sm:text-[15px]",
   "placeholder:text-ink-subtle",
   "transition-[border-color,box-shadow] duration-150 ease-out",
   "hover:border-ink-subtle",

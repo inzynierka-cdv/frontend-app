@@ -19,7 +19,7 @@ export function ShortlistStar({ callId }: { callId: string }) {
   const starred = Boolean(item?.starred);
 
   function toggleStar() {
-    change.mutate({ callId, update: { starred: !item?.starred } });
+    change.mutate({ callId, update: { starred: !starred } });
   }
 
   return (

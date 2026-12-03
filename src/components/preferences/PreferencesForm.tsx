@@ -7,6 +7,7 @@ import { api, queryKeys } from "@/api";
 import { preferencesSchema, type Preferences } from "@/lib/schemas/preferences";
 import { supportFormLabels, themeLabels, voivodeships } from "@/lib/labels";
 import Field, { FieldSet } from "@/components/form/Field";
+import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
 import SubmittedData from "@/components/form/SubmittedData";
 import TriStateField from "@/components/preferences/TriStateField";
@@ -52,6 +53,10 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
   const { register, handleSubmit, formState: { errors } } = form;
 
   const alreadyStarted = useWatch({ control: form.control, name: "alreadyStarted" });
+  const [amountMin, amountMax, deMinimis] = useWatch({
+    control: form.control,
+    name: ["amountMinPln", "amountMaxPln", "deMinimisLast3YearsEur"],
+  });
 
   const save = useMutation({
     mutationFn: (values: Preferences) => api.preferences.save(values),
@@ -107,10 +112,18 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
       >
         <div className={rows}>
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-            <Field label="Kwota od (opcjonalnie)" error={errors.amountMinPln?.message}>
+            <Field
+              label="Kwota od (opcjonalnie)"
+              note={formatInputAmount(amountMin, "PLN")}
+              error={errors.amountMinPln?.message}
+            >
               <Input type="number" suffix="PLN" {...register("amountMinPln", { setValueAs: toNumber })} />
             </Field>
-            <Field label="Kwota do (opcjonalnie)" error={errors.amountMaxPln?.message}>
+            <Field
+              label="Kwota do (opcjonalnie)"
+              note={formatInputAmount(amountMax, "PLN")}
+              error={errors.amountMaxPln?.message}
+            >
               <Input type="number" suffix="PLN" {...register("amountMaxPln", { setValueAs: toNumber })} />
             </Field>
           </div>
@@ -184,6 +197,7 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
               label="Pomoc de minimis z ostatnich 3 lat (opcjonalnie)"
               className="sm:max-w-sm"
               hint="Limit to 300 000 EUR. Kwotę znajdziesz w zaświadczeniach o pomocy de minimis."
+              note={formatInputAmount(deMinimis, "EUR")}
               error={errors.deMinimisLast3YearsEur?.message}
             >
               <Input

@@ -11,6 +11,7 @@ import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/applyServerErrors";
 import { ApiError } from "@/api/http";
 import Field from "@/components/form/Field";
+import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
 import SubmittedData from "@/components/form/SubmittedData";
 import PageHeader from "@/components/ui/PageHeader";
@@ -19,6 +20,10 @@ import { Checkbox } from "@/components/ui/choice";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
+
+function cleanIdentifier(value: string): string {
+  return value.replace(/[\s-]/g, "");
+}
 
 export default function CompanyPage() {
   const [showDetails, setShowDetails] = useState(false);
@@ -43,7 +48,7 @@ export default function CompanyPage() {
   });
 
   function handleLookup() {
-    const cleaned = identifier.replace(/[\s-]/g, "");
+    const cleaned = cleanIdentifier(identifier);
     const result = identifierSchema.safeParse(cleaned);
     if (!result.success) {
       setIdentifierError(result.error.issues[0].message);
@@ -54,7 +59,7 @@ export default function CompanyPage() {
   }
 
   function enterManually() {
-    const cleaned = identifier.replace(/[\s-]/g, "");
+    const cleaned = cleanIdentifier(identifier);
     if (/^\d{10}$/.test(cleaned)) form.setValue("nip", cleaned);
     if (/^(\d{9}|\d{14})$/.test(cleaned)) form.setValue("regon", cleaned);
     setShowDetails(true);
@@ -194,10 +199,20 @@ export default function CompanyPage() {
               <Field label="Zatrudnienie" hint="Etaty, średnio w roku" error={errors.employees?.message}>
                 <Input type="number" {...register("employees", { valueAsNumber: true })} />
               </Field>
-              <Field label="Roczny obrót" hint="Ostatni zamknięty rok" error={errors.turnoverEur?.message}>
+              <Field
+                label="Roczny obrót"
+                hint="Ostatni zamknięty rok"
+                note={formatInputAmount(turnover, "EUR")}
+                error={errors.turnoverEur?.message}
+              >
                 <Input type="number" suffix="EUR" {...register("turnoverEur", { valueAsNumber: true })} />
               </Field>
-              <Field label="Suma bilansowa" hint="Ostatni zamknięty rok" error={errors.balanceSheetEur?.message}>
+              <Field
+                label="Suma bilansowa"
+                hint="Ostatni zamknięty rok"
+                note={formatInputAmount(balance, "EUR")}
+                error={errors.balanceSheetEur?.message}
+              >
                 <Input
                   type="number"
                   suffix="EUR"

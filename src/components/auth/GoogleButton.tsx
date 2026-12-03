@@ -2,10 +2,12 @@
 
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import { ApiError } from "@/api/http";
 import Alert from "@/components/ui/Alert";
+import { googleButtonWidth } from "@/components/auth/googleWidth";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -39,6 +41,17 @@ export default function GoogleButton({ text = "signin_with" }: Props) {
     },
   });
 
+  const slot = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number | null>(null);
+
+  useEffect(() => {
+    const element = slot.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(googleButtonWidth(entry.contentRect.width)));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   if (!clientId) return null;
 
   return (
@@ -48,15 +61,17 @@ export default function GoogleButton({ text = "signin_with" }: Props) {
         lub
         <span className="h-px flex-1 bg-line" />
       </div>
-      <div className="flex justify-center">
-        <GoogleLogin
-          text={text}
-          shape="rectangular"
-          width="336"
-          onSuccess={(response) => {
-            if (response.credential) login.mutate(response.credential);
-          }}
-        />
+      <div ref={slot} className="flex min-h-10 justify-center">
+        {width && (
+          <GoogleLogin
+            text={text}
+            shape="rectangular"
+            width={String(width)}
+            onSuccess={(response) => {
+              if (response.credential) login.mutate(response.credential);
+            }}
+          />
+        )}
       </div>
       {login.isPending && <p className="text-center text-sm text-ink-muted">Loguję…</p>}
       {login.isError && <Alert tone="danger">{errorMessage(login.error)}</Alert>}

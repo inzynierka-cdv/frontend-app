@@ -17,7 +17,7 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
   );
 }
 
-function describedBy(id: string, hint: unknown, error: unknown): string | undefined {
+export function describedBy(id: string, hint: unknown, error: unknown): string | undefined {
   const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
   return ids.length ? ids.join(" ") : undefined;
 }
@@ -25,12 +25,14 @@ function describedBy(id: string, hint: unknown, error: unknown): string | undefi
 export default function Field({
   label,
   hint,
+  note,
   error,
   className,
   children,
 }: {
   label: string;
   hint?: ReactNode;
+  note?: ReactNode;
   error?: string;
   className?: string;
   children: ReactElement<ControlProps>;
@@ -52,6 +54,7 @@ export default function Field({
         "aria-describedby": describedBy(id, hint, error),
         "aria-invalid": error ? true : undefined,
       })}
+      {note && <p className="text-[13px] leading-snug text-ink-subtle tabular-nums">{note}</p>}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );

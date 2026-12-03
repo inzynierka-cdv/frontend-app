@@ -10,6 +10,7 @@ import Button, { ButtonLink } from "@/components/ui/Button";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
 import { cx } from "@/components/ui/cx";
+import { initials } from "@/components/initials";
 import { brandName } from "@/brand";
 
 type NavLink = { href: string; label: string; icon: IconName };
@@ -34,11 +35,6 @@ const groups: { label?: string; links: NavLink[] }[] = [
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function initials(email: string) {
-  const [first = "", second = ""] = email.split("@")[0].split(/[._-]+/);
-  return (second ? first[0] + second[0] : first.slice(0, 2)).toUpperCase();
 }
 
 function Brand() {

@@ -147,7 +147,7 @@ function MemberHome() {
                   <StepBody title={step.title} text={step.text} />
                   <span className="hidden shrink-0 items-center gap-1.5 self-center text-sm font-medium text-accent sm:flex">
                     {step.action}
-                    <Icon name="arrow-right" className="transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
+                    <Icon name="arrow-right" className="transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
                   </span>
                   <Icon name="arrow-right" className="self-center text-ink-subtle sm:hidden" />
                 </Link>

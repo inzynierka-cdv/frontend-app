@@ -22,6 +22,7 @@ export default function CallsPage() {
     queryFn: () => api.calls.list(filters),
     placeholderData: keepPreviousData,
   });
+  const refreshing = isFetching && !isPending;
 
   return (
     <>
@@ -73,10 +74,10 @@ export default function CallsPage() {
 
       {data && data.length > 0 && (
         <div
-          aria-busy={isFetching && !isPending}
+          aria-busy={refreshing}
           className={cx(
             "grid gap-4 transition-opacity duration-150 ease-out lg:grid-cols-2",
-            isFetching && !isPending && "opacity-60",
+            refreshing && "opacity-60",
           )}
         >
           {data.map((call) => (
