@@ -17,7 +17,12 @@ import { brandName } from "@/brand";
 type NavLink = { href: string; label: string; icon: IconName };
 
 const groups: { label?: string; links: NavLink[] }[] = [
-  { links: [{ href: "/", label: "Start", icon: "home" }] },
+  {
+    links: [
+      { href: "/calls", label: "Nabory", icon: "list" },
+      { href: "/shortlist", label: "Shortlista", icon: "bookmark" },
+    ],
+  },
   {
     label: "Twoja firma",
     links: [
@@ -25,25 +30,19 @@ const groups: { label?: string; links: NavLink[] }[] = [
       { href: "/onboarding/preferences", label: "Preferencje", icon: "sliders" },
     ],
   },
-  {
-    label: "Dotacje",
-    links: [
-      { href: "/calls", label: "Nabory", icon: "list" },
-      { href: "/shortlist", label: "Shortlista", icon: "bookmark" },
-    ],
-  },
 ];
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/calls") return pathname === "/calls" || pathname.startsWith("/calls/");
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function Brand() {
   return (
     <Link
-      href="/"
+      href="/calls"
       aria-label={`${brandName} – start`}
-      className="rounded-control px-2.5 py-1 text-base font-semibold tracking-tight text-ink"
+      className="rounded-control px-2.5 py-1 font-serif text-xl tracking-tight text-ink"
     >
       {brandName}
     </Link>
@@ -73,7 +72,7 @@ export default function Nav() {
   async function logout() {
     await api.auth.logout();
     queryClient.removeQueries({ queryKey: queryKeys.auth.me });
-    router.push("/login");
+    router.push("/");
   }
 
   const close = () => setOpenOn(null);

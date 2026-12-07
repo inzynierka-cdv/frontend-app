@@ -3,7 +3,7 @@ export type Theme = "system" | "light" | "dark";
 const KEY = "theme";
 const META = 'meta[name="theme-color"]';
 
-export const themeColors = { light: "#f1f3f7", dark: "#0c0d10" } as const;
+export const themeColors = { light: "#f7f4ee", dark: "#1c1915" } as const;
 
 type Root = Pick<Element, "setAttribute" | "removeAttribute">;
 type Meta = Pick<Element, "getAttribute" | "setAttribute">;

@@ -28,7 +28,9 @@ test("rejestracja, logowanie i wylogowanie", async ({ page }) => {
   await expect(page.getByRole("navigation")).toContainText(email);
 
   await page.getByRole("button", { name: "Wyloguj" }).click();
-  await expect(page.getByRole("link", { name: "Logowanie" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Zaloguj się" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Nabory", exact: true })).toHaveCount(0);
 });
 
 test("złe hasło pokazuje błąd", async ({ page }) => {

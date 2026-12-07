@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const canvas = { light: "rgb(241, 243, 247)", dark: "rgb(12, 13, 16)" };
+const canvas = { light: "rgb(247, 244, 238)", dark: "rgb(28, 25, 21)" };
 
 function background(page: Page) {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);

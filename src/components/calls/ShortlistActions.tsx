@@ -2,7 +2,7 @@
 
 import { useShortlist, useShortlistChange } from "@/hooks/useShortlist";
 import type { ShortlistStatus } from "@/lib/schemas/shortlist";
-import Button from "@/components/ui/Button";
+import Button, { ButtonLink } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 
 const pressed =
@@ -19,7 +19,15 @@ export function ShortlistStar({ callId }: { callId: string }) {
   const starred = Boolean(item?.starred);
 
   function toggleStar() {
-    change.mutate({ callId, update: { starred: !starred } });
+    if (starred) {
+      if (item?.status && item.status !== "SAVED") {
+        change.mutate({ callId, update: { starred: false, status: item.status } });
+      } else {
+        change.mutate({ callId, update: null });
+      }
+      return;
+    }
+    change.mutate({ callId, update: { starred: true, status: item?.status ?? "SAVED" } });
   }
 
   return (
@@ -38,7 +46,6 @@ export function ShortlistStar({ callId }: { callId: string }) {
 
 export default function ShortlistActions({ callId }: { callId: string }) {
   const { item, change } = useShortlistItem(callId);
-  const saved = item?.status === "SAVED";
   const later = item?.status === "LATER";
 
   function toggleStatus(status: ShortlistStatus) {
@@ -47,10 +54,9 @@ export default function ShortlistActions({ callId }: { callId: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <Button variant="secondary" size="sm" className={pressed} onClick={() => toggleStatus("SAVED")} aria-pressed={saved}>
-        {saved && <Icon name="check" />}
-        {saved ? "Zapisane" : "Zapisz"}
-      </Button>
+      <ButtonLink href={`/calls/${callId}/apply`} className="h-11 px-5 text-[15px] font-bold! tracking-tight">
+        Złóż wniosek
+      </ButtonLink>
       <Button variant="secondary" size="sm" className={pressed} onClick={() => toggleStatus("LATER")} aria-pressed={later}>
         {later && <Icon name="check" />}
         Na później

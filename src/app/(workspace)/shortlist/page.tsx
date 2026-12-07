@@ -19,7 +19,7 @@ import type { ShortlistStatus } from "@/lib/schemas/shortlist";
 const noFilters: CallFilters = { q: "", region: "", pkd: "", supportForm: "", eligibility: "" };
 
 const tabs: { status: ShortlistStatus; label: string; empty: string }[] = [
-  { status: "SAVED", label: "Zapisane", empty: "Zapisuj nabory przyciskiem „Zapisz” na liście." },
+  { status: "SAVED", label: "Zapisane", empty: "Oznacz nabór gwiazdką na liście, żeby wrócił tutaj." },
   { status: "LATER", label: "Na później", empty: "Odkładaj nabory przyciskiem „Na później”." },
 ];
 

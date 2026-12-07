@@ -28,7 +28,7 @@ export default function CallsPage() {
     <>
       <PageHeader
         title="Nabory"
-        description="Aktualne nabory z oceną Twojej szansy. Zapisuj te, które Cię interesują – wrócisz do nich na shortliście."
+        description="Aktualne nabory. Gwiazdka zostawia konkurs na shortliście, a „Złóż wniosek” otwiera ścieżkę dokumentów."
       />
       <CallFiltersBar />
 

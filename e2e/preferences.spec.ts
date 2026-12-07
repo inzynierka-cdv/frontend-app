@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signUpAndLogIn } from "./session";
+
+test.beforeAll(async ({ request }) => {
+  const ok = await request
+    .get("http://localhost:8080/health")
+    .then((res) => res.ok())
+    .catch(() => false);
+  test.skip(!ok, "Backend nie działa na localhost:8080");
+});
 
 async function openPreferences(page: Page) {
+  await signUpAndLogIn(page);
   await page.goto("/onboarding/preferences");
   await expect(page.getByRole("button", { name: "Zapisz preferencje" })).toBeVisible();
 }

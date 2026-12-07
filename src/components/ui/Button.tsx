@@ -27,7 +27,7 @@ export function buttonClasses({
   className,
 }: StyleProps & { className?: string } = {}): string {
   return cx(
-    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-control font-medium",
+    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-medium",
     "transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out",
     "active:scale-[.98] motion-reduce:active:scale-100",
     "disabled:pointer-events-none disabled:opacity-50",

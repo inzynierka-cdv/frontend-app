@@ -22,8 +22,8 @@ function fakeRoot(attrs: Record<string, string> = {}) {
 
 function themeMetas() {
   return [
-    fakeRoot({ name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f1f3f7" }),
-    fakeRoot({ name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#0c0d10" }),
+    fakeRoot({ name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f7f4ee" }),
+    fakeRoot({ name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#1c1915" }),
   ].map((meta) => ({ ...meta, getAttribute: (name: string) => meta.data.get(name) ?? null }));
 }
 
@@ -85,8 +85,8 @@ function snapshot(metas: ReturnType<typeof themeMetas>) {
 }
 
 const systemMetas = [
-  ["#f1f3f7", "(prefers-color-scheme: light)"],
-  ["#0c0d10", "(prefers-color-scheme: dark)"],
+  ["#f7f4ee", "(prefers-color-scheme: light)"],
+  ["#1c1915", "(prefers-color-scheme: dark)"],
 ];
 
 describe("applyThemeColor", () => {
@@ -94,8 +94,8 @@ describe("applyThemeColor", () => {
     const metas = themeMetas();
     applyThemeColor(metas, "dark");
     expect(snapshot(metas)).toEqual([
-      ["#f1f3f7", "not all"],
-      ["#0c0d10", "all"],
+      ["#f7f4ee", "not all"],
+      ["#1c1915", "all"],
     ]);
   });
   it("system przywraca zapytania o motyw systemu", () => {
@@ -109,8 +109,8 @@ describe("applyThemeColor", () => {
 describe("themeScript", () => {
   it("ustawia kolor paska przeglądarki według zapamiętanego motywu", () => {
     expect(snapshot(runScriptWithMetas(fakeStorage({ theme: "light" })).metas)).toEqual([
-      ["#f1f3f7", "all"],
-      ["#0c0d10", "not all"],
+      ["#f7f4ee", "all"],
+      ["#1c1915", "not all"],
     ]);
     expect(snapshot(runScriptWithMetas(fakeStorage()).metas)).toEqual(systemMetas);
   });

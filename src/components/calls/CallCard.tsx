@@ -8,11 +8,18 @@ import ShortlistActions, { ShortlistStar } from "@/components/calls/ShortlistAct
 import { formatAmount, formatDeadline } from "@/components/calls/format";
 import PkdList from "@/components/calls/PkdList";
 
+function regionLabel(regions: string[] | null): string {
+  if (!regions || regions.length === 0) return "cała Polska";
+  return regions
+    .map((region) => (region === "country" ? "cała Polska" : region === "eu" ? "Unia Europejska" : region))
+    .join(", ");
+}
+
 export default function CallCard({ call }: { call: Call }) {
   const details = [
     { term: "Kwota", value: formatAmount(call) },
-    { term: "Termin", value: formatDeadline(call.deadline) },
-    { term: "Region", value: call.regions ? call.regions.join(", ") : "cała Polska" },
+    { term: "Termin", value: call.deadline ? formatDeadline(call.deadline) : "termin nieokreślony" },
+    { term: "Region", value: regionLabel(call.regions) },
     { term: "Branże (PKD)", value: <PkdList codes={call.pkd} /> },
   ];
 
@@ -41,17 +48,21 @@ export default function CallCard({ call }: { call: Call }) {
           ))}
         </dl>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line-soft px-4 py-2.5 sm:px-5">
-        <a
-          href={call.url}
-          target="_blank"
-          rel="noreferrer"
-          className="-ml-1 inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-accent underline-offset-4 hover:underline"
-        >
-          Źródło
-          <Icon name="external" className="size-3.5" />
-          <span className="sr-only">(otwiera się w nowej karcie)</span>
-        </a>
+      <div className="flex flex-col gap-3 border-t border-line-soft px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        {call.url ? (
+          <a
+            href={call.url}
+            target="_blank"
+            rel="noreferrer"
+            className="-ml-1 inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            Źródło
+            <Icon name="external" className="size-3.5" />
+            <span className="sr-only">(otwiera się w nowej karcie)</span>
+          </a>
+        ) : (
+          <span />
+        )}
         <ShortlistActions callId={call.id} />
       </div>
     </Card>
