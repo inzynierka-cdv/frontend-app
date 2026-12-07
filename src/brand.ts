@@ -1,1 +1,1 @@
-export const brandName = "Dotacje MŚP";
+export const brandName = "Grantoo";

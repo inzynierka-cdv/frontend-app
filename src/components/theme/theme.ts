@@ -10,12 +10,12 @@ type Meta = Pick<Element, "getAttribute" | "setAttribute">;
 type ThemeStorage = Pick<Storage, "setItem" | "removeItem">;
 
 export function parseTheme(value: string | null): Theme {
-  return value === "light" || value === "dark" ? value : "system";
+  if (value === "dark" || value === "system") return value;
+  return "light";
 }
 
 export function storeTheme(storage: ThemeStorage, theme: Theme) {
-  if (theme === "system") storage.removeItem(KEY);
-  else storage.setItem(KEY, theme);
+  storage.setItem(KEY, theme);
 }
 
 export function applyTheme(root: Root, theme: Theme) {
@@ -31,7 +31,7 @@ export function applyThemeColor(metas: Iterable<Meta>, theme: Theme) {
   }
 }
 
-export const themeScript = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);document.querySelectorAll('${META}').forEach(function(m){m.setAttribute("media",(m.getAttribute("content")==="${themeColors.dark}"?"dark":"light")===t?"all":"not all")})}}catch(e){}`;
+export const themeScript = `try{var t=localStorage.getItem("${KEY}");if(t!=="dark"&&t!=="system")t="light";var root=document.documentElement;if(t==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);document.querySelectorAll('${META}').forEach(function(m){var own=m.getAttribute("content")==="${themeColors.dark}"?"dark":"light";m.setAttribute("media",t==="system"?"(prefers-color-scheme: "+own+")":own===t?"all":"not all")})}catch(e){}`;
 
 export function showTheme(theme: Theme) {
   applyTheme(document.documentElement, theme);

@@ -23,11 +23,17 @@ function themeButton(page: Page, name: string) {
   return page.getByRole("group", { name: "Motyw" }).getByRole("button", { name, exact: true });
 }
 
-test("wybrany motyw nadpisuje systemowy i zostaje po przeładowaniu", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
+test("domyślnie jest jasny, także przy ciemnym systemie", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await expect(themeButton(page, "System")).toHaveAttribute("aria-pressed", "true");
+  await expect(themeButton(page, "Jasny")).toHaveAttribute("aria-pressed", "true");
   expect(await background(page)).toBe(canvas.light);
+  expect(await browserBar(page)).toEqual({ tags: 2, color: canvas.light });
+});
+
+test("ciemny motyw zostaje po przeładowaniu, a system wraca do OS", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
 
   await themeButton(page, "Ciemny").click();
   await expect.poll(() => background(page)).toBe(canvas.dark);
@@ -38,22 +44,23 @@ test("wybrany motyw nadpisuje systemowy i zostaje po przeładowaniu", async ({ p
   expect(await browserBar(page)).toEqual({ tags: 2, color: canvas.dark });
 
   await themeButton(page, "System").click();
-  await expect.poll(() => background(page)).toBe(canvas.light);
-  expect(await browserBar(page)).toEqual({ tags: 2, color: canvas.light });
-  await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => background(page)).toBe(canvas.dark);
   expect(await browserBar(page)).toEqual({ tags: 2, color: canvas.dark });
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(() => background(page)).toBe(canvas.light);
+  expect(await browserBar(page)).toEqual({ tags: 2, color: canvas.light });
 });
 
-test("jasny motyw działa także przy ciemnym systemie", async ({ page }) => {
+test("jasny motyw zostaje przy ciemnym systemie", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  expect(await background(page)).toBe(canvas.dark);
-
+  await themeButton(page, "Ciemny").click();
   await themeButton(page, "Jasny").click();
   await page.reload();
   await expect(themeButton(page, "Jasny")).toHaveAttribute("aria-pressed", "true");
   expect(await background(page)).toBe(canvas.light);
+  expect(await browserBar(page)).toEqual({ tags: 2, color: canvas.light });
 });
 
 test("zapamiętany motyw jest ustawiony, zanim załaduje się React", async ({ page }) => {

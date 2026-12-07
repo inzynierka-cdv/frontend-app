@@ -47,9 +47,12 @@ describe("parseTheme", () => {
     expect(parseTheme("light")).toBe("light");
     expect(parseTheme("dark")).toBe("dark");
   });
-  it("bez zapisu albo z nieznaną wartością wraca do ustawienia systemu", () => {
-    expect(parseTheme(null)).toBe("system");
-    expect(parseTheme("blue")).toBe("system");
+  it("bez zapisu albo z nieznaną wartością zostaje jasny", () => {
+    expect(parseTheme(null)).toBe("light");
+    expect(parseTheme("blue")).toBe("light");
+    expect(parseTheme("light")).toBe("light");
+  });
+  it("zapisany system zostaje systemem", () => {
     expect(parseTheme("system")).toBe("system");
   });
 });
@@ -60,10 +63,10 @@ describe("storeTheme", () => {
     storeTheme(storage, "dark");
     expect(storage.data.get("theme")).toBe("dark");
   });
-  it("wybór systemu usuwa zapamiętany motyw", () => {
+  it("wybór systemu jest zapisany osobno od jasnego", () => {
     const storage = fakeStorage({ theme: "dark" });
     storeTheme(storage, "system");
-    expect(storage.data.has("theme")).toBe(false);
+    expect(storage.data.get("theme")).toBe("system");
   });
 });
 
@@ -112,14 +115,21 @@ describe("themeScript", () => {
       ["#f7f4ee", "all"],
       ["#1c1915", "not all"],
     ]);
-    expect(snapshot(runScriptWithMetas(fakeStorage()).metas)).toEqual(systemMetas);
+    expect(snapshot(runScriptWithMetas(fakeStorage({ theme: "system" })).metas)).toEqual(systemMetas);
   });
   it("ustawia zapamiętany motyw przed pierwszym malowaniem", () => {
     expect(runScript(fakeStorage({ theme: "dark" }))).toBe("dark");
   });
-  it("pomija brak zapisu i nieznane wartości", () => {
-    expect(runScript(fakeStorage())).toBeUndefined();
-    expect(runScript(fakeStorage({ theme: "blue" }))).toBeUndefined();
+  it("bez zapisu i przy nieznanej wartości zostawia jasny motyw", () => {
+    expect(runScript(fakeStorage())).toBe("light");
+    expect(runScript(fakeStorage({ theme: "blue" }))).toBe("light");
+    expect(snapshot(runScriptWithMetas(fakeStorage()).metas)).toEqual([
+      ["#f7f4ee", "all"],
+      ["#1c1915", "not all"],
+    ]);
+  });
+  it("zapisany system zdejmuje wymuszony motyw", () => {
+    expect(runScript(fakeStorage({ theme: "system" }))).toBeUndefined();
   });
   it("nie przerywa strony, gdy localStorage jest niedostępny", () => {
     const blocked = {

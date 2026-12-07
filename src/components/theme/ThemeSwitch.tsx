@@ -11,7 +11,7 @@ const options: { value: Theme; label: string; icon: IconName }[] = [
   { value: "dark", label: "Ciemny", icon: "moon" },
 ];
 
-const serverTheme = (): Theme => "system";
+const serverTheme = (): Theme => "light";
 
 export default function ThemeSwitch() {
   const labelId = useId();
