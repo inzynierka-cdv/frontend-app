@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
-import { api } from "@/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, queryKeys } from "@/api";
+import type { CompanyRegistryMeta } from "@/api/clients/companies";
 import { companySchema, identifierSchema, type CompanyInput } from "@/lib/schemas/company";
 import { estimateSize } from "@/lib/companySize";
 import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
@@ -29,20 +30,43 @@ export default function CompanyPage() {
   const [showDetails, setShowDetails] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [identifierError, setIdentifierError] = useState<string | null>(null);
+  const [registry, setRegistry] = useState<CompanyRegistryMeta>({
+    status: null,
+    vatStatus: null,
+    sources: [],
+    fetchedAt: null,
+  });
+  const queryClient = useQueryClient();
 
   const form = useForm<CompanyInput>({
     resolver: zodResolver(companySchema),
     defaultValues: {
       nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
       city: "", voivodeship: "", pkdMain: "", hasLinkedEnterprises: false,
+      linkedEnterprisesNote: "",
     },
   });
   const { register, handleSubmit, formState: { errors } } = form;
 
+  const saved = useQuery({
+    queryKey: queryKeys.companies.me,
+    queryFn: () => api.companies.get(),
+  });
+
+  useEffect(() => {
+    if (!saved.data) return;
+    const { status, vatStatus, sources, fetchedAt, sizeCategory, ...values } = saved.data;
+    void sizeCategory;
+    form.reset(values);
+    setRegistry({ status, vatStatus, sources, fetchedAt });
+    setShowDetails(true);
+  }, [form, saved.data]);
+
   const lookup = useMutation({
     mutationFn: (id: string) => api.companies.lookup(id),
-    onSuccess: (data) => {
-      form.reset({ ...form.getValues(), ...data });
+    onSuccess: (result) => {
+      form.reset({ ...form.getValues(), ...result.prefill });
+      setRegistry(result.registry);
       setShowDetails(true);
     },
   });
@@ -66,13 +90,16 @@ export default function CompanyPage() {
   }
 
   const createCompany = useMutation({
-    mutationFn: (values: CompanyInput) => api.companies.create(values),
+    mutationFn: (values: CompanyInput) => api.companies.save({ ...values, ...registry }),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(queryKeys.companies.me, profile);
+    },
     onError: (error) => applyServerErrors(error, form.setError),
   });
 
-  const [employees, turnover, balance] = useWatch({
+  const [employees, turnover, balance, linked] = useWatch({
     control: form.control,
-    name: ["employees", "turnoverEur", "balanceSheetEur"],
+    name: ["employees", "turnoverEur", "balanceSheetEur", "hasLinkedEnterprises"],
   });
   const canEstimate = [employees, turnover, balance].every((n) => typeof n === "number" && !Number.isNaN(n));
 
@@ -217,6 +244,12 @@ export default function CompanyPage() {
                   {...register("balanceSheetEur", { valueAsNumber: true })}
                 />
               </Field>
+              <Field label="Obrót, rok wcześniejszy" error={errors.turnoverPrevEur?.message}>
+                <Input type="number" suffix="EUR" {...register("turnoverPrevEur", { valueAsNumber: true })} />
+              </Field>
+              <Field label="Suma bilansowa, rok wcześniejszy" error={errors.balancePrevEur?.message}>
+                <Input type="number" suffix="EUR" {...register("balancePrevEur", { valueAsNumber: true })} />
+              </Field>
             </div>
 
             <Checkbox
@@ -224,6 +257,11 @@ export default function CompanyPage() {
               label="Ktoś ma ponad 25% udziałów w mojej firmie albo moja firma w innej"
               {...register("hasLinkedEnterprises")}
             />
+            {linked && (
+              <Field className="mt-4" label="Kto ma ponad 25%" error={errors.linkedEnterprisesNote?.message}>
+                <Input {...register("linkedEnterprisesNote")} />
+              </Field>
+            )}
 
             <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control bg-surface-muted px-4 py-3 text-sm">
               <span className="text-ink-muted">Wstępna kategoria:</span>

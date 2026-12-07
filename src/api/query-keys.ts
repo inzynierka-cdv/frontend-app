@@ -17,4 +17,7 @@ export const queryKeys = {
   preferences: {
     all: ["preferences"] as const,
   },
+  companies: {
+    me: ["companies", "me"] as const,
+  },
 } as const;

@@ -1,27 +1,31 @@
 import type { Preferences } from "@/lib/schemas/preferences";
+import { ApiError, http } from "../http";
 
-const STORAGE_KEY = "mock-preferences";
+const optionalAmounts = [
+  "amountMinPln",
+  "amountMaxPln",
+  "ownContributionPercent",
+  "deMinimisLast3YearsEur",
+] as const;
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+function normalize(body: Preferences): Preferences {
+  const next = { ...body };
+  for (const key of optionalAmounts) {
+    if (next[key] === null) delete next[key];
+  }
+  return next;
+}
 
 export const preferencesApi = {
   get: async (): Promise<Preferences | null> => {
-    await delay(200);
-    if (typeof window === "undefined") return null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as Preferences) : null;
-    } catch {
-      return null;
+      return normalize(await http.get<Preferences>("/preferences/me"));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
     }
   },
   save: async (body: Preferences): Promise<Preferences> => {
-    await delay(400);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(body));
-    } catch {
-      return body;
-    }
-    return body;
+    return normalize(await http.put<Preferences>("/preferences/me", body));
   },
 };

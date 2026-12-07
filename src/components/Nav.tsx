@@ -13,6 +13,7 @@ import { cx } from "@/components/ui/cx";
 import { initials } from "@/components/initials";
 import ThemeSwitch from "@/components/theme/ThemeSwitch";
 import { brandName } from "@/brand";
+import Mark from "@/components/brand/Mark";
 
 type NavLink = { href: string; label: string; icon: IconName };
 
@@ -42,8 +43,9 @@ function Brand() {
     <Link
       href="/calls"
       aria-label={`${brandName} – start`}
-      className="rounded-control px-2.5 py-1 font-serif text-xl tracking-tight text-ink"
+      className="inline-flex items-center gap-2 rounded-control px-2.5 py-1 font-serif text-xl tracking-tight text-ink"
     >
+      <Mark />
       {brandName}
     </Link>
   );

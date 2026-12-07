@@ -16,7 +16,7 @@ const requiredNumber = z
   .number({ error: "Podaj liczbę" })
   .min(0, "Nie może być ujemne");
 
-export const companySchema = z.object({
+const companyObject = z.object({
   nip: z
     .string()
     .regex(nipFormat, "NIP to 10 cyfr, bez kresek")
@@ -37,15 +37,23 @@ export const companySchema = z.object({
   employees: requiredNumber,
   turnoverEur: requiredNumber,
   balanceSheetEur: requiredNumber,
+  turnoverPrevEur: requiredNumber,
+  balancePrevEur: requiredNumber,
   hasLinkedEnterprises: z.boolean(),
+  linkedEnterprisesNote: z.string(),
 });
+
+export const companySchema = companyObject.refine(
+  (company) => !company.hasLinkedEnterprises || company.linkedEnterprisesNote.trim().length > 0,
+  { message: "Napisz, kto ma ponad 25%", path: ["linkedEnterprisesNote"] },
+);
 
 export type CompanyInput = z.infer<typeof companySchema>;
 export type LegalForm = z.infer<typeof legalFormSchema>;
 export type SizeCategory = z.infer<typeof sizeCategorySchema>;
 
 
-export const companyLookupSchema = companySchema.pick({
+export const companyLookupSchema = companyObject.pick({
   nip: true, name: true, regon: true, krs: true, legalForm: true,
   street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true,
 });

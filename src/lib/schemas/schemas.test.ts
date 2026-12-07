@@ -33,7 +33,10 @@ describe("companySchema – NIP i REGON", () => {
     employees: 12,
     turnoverEur: 1,
     balanceSheetEur: 1,
+    turnoverPrevEur: 1,
+    balancePrevEur: 1,
     hasLinkedEnterprises: false,
+    linkedEnterprisesNote: "",
   };
   const issues = (values: Partial<typeof company>) =>
     companySchema.safeParse({ ...company, ...values }).error?.issues.map((i) => [i.path.join("."), i.message]) ?? [];

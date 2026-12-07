@@ -13,16 +13,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (!isPending && (isError || !me)) router.replace("/login");
   }, [isError, isPending, me, router]);
 
-  if (isPending || !me) {
-    return <div className="min-h-dvh bg-canvas" />;
-  }
+  const ready = Boolean(me);
 
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
-      <Nav />
-      <main className="flex min-w-0 flex-1 flex-col lg:py-3 lg:pr-3">
-        <div className="flex-1 bg-surface lg:rounded-panel lg:border lg:border-line">
-          <div className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
+    <div className={ready ? "flex min-h-dvh flex-col lg:flex-row" : "min-h-dvh bg-canvas"}>
+      {ready && <Nav />}
+      <main
+        hidden={!ready}
+        inert={!ready ? true : undefined}
+        aria-hidden={ready ? undefined : true}
+        className={ready ? "flex min-w-0 flex-1 flex-col lg:py-3 lg:pr-3" : undefined}
+      >
+        <div className={ready ? "flex-1 bg-surface lg:rounded-panel lg:border lg:border-line" : undefined}>
+          <div className={ready ? "mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10" : undefined}>
             {children}
           </div>
         </div>

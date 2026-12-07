@@ -31,6 +31,15 @@ test.beforeAll(async ({ request }) => {
 });
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/companies/me", (route) => {
+    if (route.request().method() === "PUT") {
+      return route.fulfill({ json: { ...route.request().postDataJSON(), sizeCategory: "SMALL" } });
+    }
+    return route.fulfill({
+      status: 404,
+      json: { detail: { code: "profile_not_found", message: "Nie zapisano jeszcze firmy" } },
+    });
+  });
   await signUpAndLogIn(page);
   await page.getByRole("navigation").getByRole("link", { name: "Dodaj firmę", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dodaj firmę" })).toBeVisible();
@@ -59,7 +68,9 @@ test("wyszukanie po NIP uzupełnia dane, a zapis pokazuje potwierdzenie", async 
   await expect(page.getByText("uzupełnij trzy pola powyżej")).toBeVisible();
   await page.getByLabel("Zatrudnienie").fill("12");
   await page.getByLabel("Roczny obrót").fill("1500000");
-  await page.getByLabel("Suma bilansowa").fill("900000");
+  await page.getByLabel("Suma bilansowa", { exact: true }).fill("900000");
+  await page.getByLabel("Obrót, rok wcześniejszy").fill("1200000");
+  await page.getByLabel("Suma bilansowa, rok wcześniejszy").fill("800000");
   await expect(page.getByText("1 500 000 EUR")).toBeVisible();
   await expect(page.getByText("Małe przedsiębiorstwo")).toBeVisible();
 
@@ -86,7 +97,7 @@ test("pusty zapis pokazuje błędy przy polach", async ({ page }) => {
   await expect(page.getByText("Wybierz formę prawną")).toBeVisible();
   await expect(page.getByText("Format 00-000")).toBeVisible();
   await expect(page.getByText("Wybierz województwo")).toBeVisible();
-  await expect(page.getByText("Podaj liczbę")).toHaveCount(3);
+  await expect(page.getByText("Podaj liczbę")).toHaveCount(5);
   await expect(page.getByLabel("Nazwa")).toBeFocused();
   await expect(page.getByText("Zapisano firmę")).toHaveCount(0);
 });
