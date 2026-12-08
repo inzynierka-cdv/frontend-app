@@ -42,7 +42,7 @@ export default function CompanyPage() {
     resolver: zodResolver(companySchema),
     defaultValues: {
       nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
-      city: "", voivodeship: "", pkdMain: "", hasLinkedEnterprises: false,
+      city: "", voivodeship: "", pkdMain: "", startedOn: "", hasLinkedEnterprises: false,
       linkedEnterprisesNote: "",
     },
   });
@@ -192,6 +192,9 @@ export default function CompanyPage() {
               </Field>
               <Field label="KRS (puste dla JDG)" error={errors.krs?.message}>
                 <Input inputMode="numeric" {...register("krs")} />
+              </Field>
+              <Field label="Data rozpoczęcia działalności" error={errors.startedOn?.message}>
+                <Input type="date" {...register("startedOn")} />
               </Field>
               <Field label="Ulica i numer" error={errors.street?.message} className="sm:col-span-2">
                 <Input autoComplete="street-address" {...register("street")} />

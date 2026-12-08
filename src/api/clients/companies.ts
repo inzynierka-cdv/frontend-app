@@ -18,7 +18,9 @@ export type CompanyLookupResult = {
   registry: CompanyRegistryMeta;
 };
 
-type CompanyLookupResponse = components["schemas"]["CompanyLookupResponse"];
+type CompanyLookupResponse = components["schemas"]["CompanyLookupResponse"] & {
+  started_on?: string | null;
+};
 
 const useMocks = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
