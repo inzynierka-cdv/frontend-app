@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatDeadline } from "./format";
+import { formatAmount, formatBudget, formatDeadline, regionLabel } from "./format";
 
 const norm = (s: string) => s.replace(/\s/g, " ");
 
@@ -28,5 +28,27 @@ describe("formatAmount", () => {
   });
   it("nie rozdziela kwoty i waluty przy zawijaniu", () => {
     expect(formatAmount({ amountMin: null, amountMax: 50000, currency: "EUR" })).toMatch(/\d EUR$/);
+  });
+});
+
+describe("formatBudget", () => {
+  it("brak budżetu", () => {
+    expect(formatBudget(null)).toBe("nie podano");
+    expect(formatBudget(undefined)).toBe("nie podano");
+  });
+  it("miliony i miliardy skrótem", () => {
+    expect(norm(formatBudget(350_000_000))).toBe("350 mln PLN");
+    expect(norm(formatBudget(1_250_000_000))).toBe("1,3 mld PLN");
+  });
+  it("mniejsze kwoty w całości", () => {
+    expect(norm(formatBudget(154_384))).toBe("154 384 PLN");
+  });
+});
+
+describe("regionLabel", () => {
+  it("odróżnia brak danych od całej Polski", () => {
+    expect(regionLabel(null)).toBe("nie podano");
+    expect(regionLabel(["country"])).toBe("cała Polska");
+    expect(regionLabel(["eu"])).toBe("Unia Europejska");
   });
 });

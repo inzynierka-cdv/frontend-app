@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Call } from "@/lib/schemas/call";
 import { supportFormLabels } from "@/lib/labels";
 import Badge from "@/components/ui/Badge";
@@ -5,19 +6,18 @@ import { Card } from "@/components/ui/Card";
 import Icon from "@/components/ui/Icon";
 import EligibilityBadge from "@/components/calls/EligibilityBadge";
 import ShortlistActions, { ShortlistStar } from "@/components/calls/ShortlistActions";
-import { formatAmount, formatDeadline } from "@/components/calls/format";
+import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
 import PkdList from "@/components/calls/PkdList";
+import MatchReasons, { MatchScore } from "@/components/calls/MatchReasons";
 
-function regionLabel(regions: string[] | null): string {
-  if (!regions || regions.length === 0) return "cała Polska";
-  return regions
-    .map((region) => (region === "country" ? "cała Polska" : region === "eu" ? "Unia Europejska" : region))
-    .join(", ");
+export function callHref(id: string): string {
+  return `/calls/${encodeURIComponent(id)}`;
 }
 
 export default function CallCard({ call }: { call: Call }) {
   const details = [
-    { term: "Kwota", value: formatAmount(call) },
+    { term: "Kwota na firmę", value: formatAmount(call) },
+    { term: "Budżet naboru", value: formatBudget(call.budgetPln) },
     { term: "Termin", value: call.deadline ? formatDeadline(call.deadline) : "termin nieokreślony" },
     { term: "Region", value: regionLabel(call.regions) },
     { term: "Branże (PKD)", value: <PkdList codes={call.pkd} /> },
@@ -29,6 +29,7 @@ export default function CallCard({ call }: { call: Call }) {
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 pt-1">
             <EligibilityBadge value={call.eligibility} />
+            <MatchScore score={call.score} />
             <Badge>{supportFormLabels[call.supportForm]}</Badge>
           </div>
           <div className="-mr-1.5">
@@ -36,9 +37,12 @@ export default function CallCard({ call }: { call: Call }) {
           </div>
         </div>
         <h2 className="mt-3.5 text-[17px] leading-snug font-semibold tracking-tight text-pretty break-words text-ink">
-          {call.title}
+          <Link href={callHref(call.id)} className="underline-offset-4 hover:underline focus-visible:underline">
+            {call.title}
+          </Link>
         </h2>
         <p className="mt-1 pb-5 text-sm break-words text-ink-muted">{call.institution}</p>
+        <MatchReasons reasons={call.reasons} />
         <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line-soft pt-4">
           {details.map((d) => (
             <div key={d.term} className="min-w-0">

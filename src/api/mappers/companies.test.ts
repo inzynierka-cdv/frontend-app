@@ -51,6 +51,11 @@ describe("toCompanyPrefill", () => {
     expect(toCompanyPrefill(base).pkdMain).toBe("47.19.Z");
   });
 
+  it("zachowuje wszystkie kody PKD dla dopasowania naborów", () => {
+    expect(toCompanyPrefill(base).pkd).toEqual(["47.11.Z", "47.19.Z"]);
+    expect(toCompanyPrefill({ ...base, pkd: [] })).not.toHaveProperty("pkd");
+  });
+
   it("przepisuje datę rozpoczęcia z CEIDG", () => {
     expect(toCompanyPrefill({ ...base, started_on: "2014-07-29" }).startedOn).toBe("2014-07-29");
   });
