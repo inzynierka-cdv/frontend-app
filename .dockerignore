@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+.next
+out
+coverage
+e2e
+test-results
+playwright-report
+.env*
+Dockerfile
+.dockerignore
