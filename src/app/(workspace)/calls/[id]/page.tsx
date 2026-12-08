@@ -1,0 +1,251 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { api, queryKeys } from "@/api";
+import EligibilityBadge from "@/components/calls/EligibilityBadge";
+import MatchReasons, { MatchScore } from "@/components/calls/MatchReasons";
+import PkdList from "@/components/calls/PkdList";
+import { ShortlistStar } from "@/components/calls/ShortlistActions";
+import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
+import Alert from "@/components/ui/Alert";
+import Badge, { type BadgeTone } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
+import { Card, CardHeader } from "@/components/ui/Card";
+import EmptyState from "@/components/ui/EmptyState";
+import Icon from "@/components/ui/Icon";
+import PageHeader from "@/components/ui/PageHeader";
+import Skeleton from "@/components/ui/Skeleton";
+import { supportFormLabels, themeLabels } from "@/lib/labels";
+import type { CallDetail, CallStatus } from "@/lib/schemas/call";
+import type { Theme } from "@/lib/schemas/preferences";
+
+const statusLabels: Record<CallStatus, { label: string; tone: BadgeTone }> = {
+  announced: { label: "Planowany", tone: "accent" },
+  open: { label: "Trwa", tone: "success" },
+  closed: { label: "Zakończony", tone: "neutral" },
+  unknown: { label: "Termin nieznany", tone: "neutral" },
+};
+
+const groupLabels: Record<string, string> = {
+  sme: "MŚP",
+  micro: "mikroprzedsiębiorstwa",
+  small: "małe przedsiębiorstwa",
+  medium: "średnie przedsiębiorstwa",
+  large: "duże przedsiębiorstwa",
+  consortium: "konsorcja",
+  startup: "startupy",
+  research_body: "jednostki naukowe",
+  local_authority: "samorządy",
+  other: "inne",
+};
+
+const sourceLabels: Record<string, string> = {
+  xlsx: "MFiPR – tabele naborów",
+  portal: "Portal Funduszy Europejskich",
+  feng: "Harmonogram FENG",
+  govpl: "gov.pl",
+  sedia: "Funding & Tenders (KE)",
+  parp_calls: "PARP",
+};
+
+function dateLabel(iso: string | null, approximate: boolean): string {
+  if (!iso) return "nie podano";
+  return `${approximate ? "około " : ""}${formatDeadline(iso)}`;
+}
+
+function smeLabel(value: boolean | null): string {
+  if (value === true) return "tak";
+  if (value === false) return "nie";
+  return "nie podano";
+}
+
+function Facts({ items }: { items: { term: string; value: ReactNode }[] }) {
+  return (
+    <dl className="grid gap-x-8 gap-y-4 px-4 pt-4 pb-6 sm:grid-cols-2 sm:px-6">
+      {items.map((item) => (
+        <div key={item.term} className="min-w-0">
+          <dt className="text-[13px] text-ink-subtle">{item.term}</dt>
+          <dd className="mt-0.5 text-sm font-medium break-words text-ink tabular-nums">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function CallFacts({ call }: { call: CallDetail }) {
+  const programme = [call.program, call.measure].filter(Boolean).join(", ");
+  return (
+    <Card>
+      <CardHeader title="Najważniejsze informacje" />
+      <Facts
+        items={[
+          { term: "Kwota na firmę", value: formatAmount(call) },
+          { term: "Budżet naboru (wszystkie projekty)", value: formatBudget(call.budgetPln) },
+          { term: "Forma wsparcia", value: supportFormLabels[call.supportForm] },
+          { term: "Instytucja", value: call.institution || "nie podano" },
+          { term: "Nabór od", value: dateLabel(call.opensAt, call.approximateDeadline) },
+          { term: "Nabór do", value: dateLabel(call.closesAt, call.approximateDeadline) },
+          { term: "Region", value: regionLabel(call.regions) },
+          { term: "Program / działanie", value: programme || "nie podano" },
+          { term: "Dla MŚP", value: smeLabel(call.forSme) },
+          {
+            term: "Dla kogo",
+            value: call.groups.length ? call.groups.map((g) => groupLabels[g] ?? g).join(", ") : "nie podano",
+          },
+          { term: "Branże (PKD)", value: <PkdList codes={call.pkd} /> },
+          {
+            term: "Źródła danych",
+            value: call.sources.length ? call.sources.map((s) => sourceLabels[s] ?? s).join(", ") : "nie podano",
+          },
+        ]}
+      />
+    </Card>
+  );
+}
+
+function MatchPanel({ call }: { call: CallDetail }) {
+  if (call.rules.length === 0) {
+    return (
+      <Card>
+        <CardHeader
+          title="Dopasowanie do firmy"
+          description="Uzupełnij profil firmy, a sprawdzimy, czy możesz złożyć wniosek w tym naborze."
+        />
+        <div className="px-4 pt-4 pb-6 sm:px-6">
+          <ButtonLink href="/onboarding/company" variant="secondary">
+            Uzupełnij profil firmy
+          </ButtonLink>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <CardHeader
+        title="Dopasowanie do firmy"
+        description="Każdy warunek, który sprawdziliśmy: najpierw to, co wyklucza albo wymaga uwagi."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <EligibilityBadge value={call.eligibility} />
+            <MatchScore score={call.score} />
+          </div>
+        }
+      />
+      <div className="px-4 pt-4 pb-6 sm:px-6">
+        <MatchReasons reasons={call.rules} limit={call.rules.length} className="gap-2.5" />
+      </div>
+    </Card>
+  );
+}
+
+function Description({ call }: { call: CallDetail }) {
+  const themes = call.themes.map((t) => themeLabels[t as Theme] ?? t);
+  if (!call.description && themes.length === 0) return null;
+  return (
+    <Card>
+      <CardHeader title="O naborze" />
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-6 sm:px-6">
+        {themes.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {themes.map((theme) => (
+              <Badge key={theme}>{theme}</Badge>
+            ))}
+          </div>
+        )}
+        {call.description && (
+          <p className="max-w-[75ch] text-[15px] leading-relaxed whitespace-pre-line text-ink-muted">
+            {call.description}
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+export default function CallDetailPage() {
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+  const detail = useQuery({
+    queryKey: queryKeys.calls.detail(id),
+    queryFn: () => api.calls.get(id),
+  });
+  const call = detail.data;
+
+  return (
+    <>
+      <PageHeader
+        title={call?.title ?? "Nabór"}
+        description={call?.institution || undefined}
+        actions={
+          <>
+            <ButtonLink href="/calls" variant="secondary">
+              Wróć do naborów
+            </ButtonLink>
+            {call && call.status !== "closed" && (
+              <ButtonLink href={`/calls/${encodeURIComponent(call.id)}/apply`}>Złóż wniosek</ButtonLink>
+            )}
+          </>
+        }
+      />
+
+      {detail.isPending && (
+        <div aria-busy="true" className="grid gap-4">
+          <Skeleton className="h-48 rounded-card" />
+          <Skeleton className="h-64 rounded-card" />
+        </div>
+      )}
+
+      {detail.isError && (
+        <Alert tone="danger" title="Nie udało się wczytać naboru.">
+          {detail.error.message}
+        </Alert>
+      )}
+
+      {detail.isSuccess && call === null && (
+        <EmptyState
+          icon="search"
+          title="Nie ma takiego naboru"
+          description="Mógł zostać usunięty ze źródła. Wróć do listy i wybierz konkurs jeszcze raz."
+          action={
+            <ButtonLink href="/calls" variant="secondary">
+              Lista naborów
+            </ButtonLink>
+          }
+        />
+      )}
+
+      {call && (
+        <div data-testid="call-detail" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={statusLabels[call.status].tone} dot>
+              {statusLabels[call.status].label}
+            </Badge>
+            <Badge>{supportFormLabels[call.supportForm]}</Badge>
+            <ShortlistStar callId={call.id} />
+            {call.url && (
+              <a
+                href={call.url}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+              >
+                Strona naboru w źródle
+                <Icon name="external" className="size-3.5" />
+                <span className="sr-only">(otwiera się w nowej karcie)</span>
+              </a>
+            )}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <CallFacts call={call} />
+              <Description call={call} />
+            </div>
+            <MatchPanel call={call} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

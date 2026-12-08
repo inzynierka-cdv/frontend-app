@@ -1,5 +1,5 @@
-import type { Call, CallFilters } from "@/lib/schemas/call";
-import { http } from "../http";
+import type { Call, CallDetail, CallFilters } from "@/lib/schemas/call";
+import { ApiError, http } from "../http";
 
 const normalizePkd = (code: string) => code.replace(/\./g, "").trim().toUpperCase();
 
@@ -21,5 +21,13 @@ export const callsApi = {
   list: async (filters: CallFilters): Promise<Call[]> => {
     const calls = await http.get<Call[]>("/calls");
     return calls.filter((call) => matches(call, filters));
+  },
+  get: async (id: string): Promise<CallDetail | null> => {
+    try {
+      return await http.get<CallDetail>(`/calls/${encodeURIComponent(id)}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
   },
 };

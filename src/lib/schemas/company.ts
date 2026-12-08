@@ -33,6 +33,8 @@ const companyObject = z.object({
   city: z.string().min(1, "Wymagane"),
   voivodeship: z.string().min(1, "Wybierz województwo"),
   pkdMain: z.string().min(1, "Wymagane"),
+  // Every PKD code from the registry lookup; not edited in the form, used by the call matching
+  pkd: z.array(z.string()).optional(),
   startedOn: z.string(),
 
   employees: requiredNumber,
@@ -56,7 +58,7 @@ export type SizeCategory = z.infer<typeof sizeCategorySchema>;
 
 export const companyLookupSchema = companyObject.pick({
   nip: true, name: true, regon: true, krs: true, legalForm: true,
-  street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true, startedOn: true,
+  street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true, pkd: true, startedOn: true,
 });
 export type CompanyLookup = z.infer<typeof companyLookupSchema>;
 export type CompanyPrefill = Partial<CompanyLookup>;

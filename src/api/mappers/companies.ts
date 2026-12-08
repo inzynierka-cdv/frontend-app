@@ -44,10 +44,13 @@ export function toCompanyPrefill(data: CompanyLookupResponse): CompanyPrefill {
     city: data.address?.city ?? undefined,
     voivodeship: toVoivodeship(data.address?.voivodeship),
     pkdMain: primaryPkd?.code,
+    pkd: data.pkd.map((p) => p.code).filter(Boolean),
     startedOn: data.started_on ?? undefined,
   };
 
   return Object.fromEntries(
-    Object.entries(prefill).filter(([, value]) => value !== undefined && value !== ""),
+    Object.entries(prefill).filter(
+      ([, value]) => value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0),
+    ),
   ) as CompanyPrefill;
 }
