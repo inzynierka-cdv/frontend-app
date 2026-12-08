@@ -33,6 +33,7 @@ const companyObject = z.object({
   city: z.string().min(1, "Wymagane"),
   voivodeship: z.string().min(1, "Wybierz województwo"),
   pkdMain: z.string().min(1, "Wymagane"),
+  startedOn: z.string(),
 
   employees: requiredNumber,
   turnoverEur: requiredNumber,
@@ -55,7 +56,7 @@ export type SizeCategory = z.infer<typeof sizeCategorySchema>;
 
 export const companyLookupSchema = companyObject.pick({
   nip: true, name: true, regon: true, krs: true, legalForm: true,
-  street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true,
+  street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true, startedOn: true,
 });
 export type CompanyLookup = z.infer<typeof companyLookupSchema>;
 export type CompanyPrefill = Partial<CompanyLookup>;
