@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
@@ -32,7 +32,17 @@ const steps = [
   },
 ];
 
+// useParams() zna id dopiero w przegladarce, a przy cacheComponents next build prerenderuje strone -
+// Suspense pozwala wyrenderowac reszte layoutu z gory i dociagnac te czesc po stronie klienta.
 export default function ApplyPage() {
+  return (
+    <Suspense fallback={null}>
+      <ApplyContent />
+    </Suspense>
+  );
+}
+
+function ApplyContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const [step, setStep] = useState(0);
