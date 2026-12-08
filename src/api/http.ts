@@ -23,7 +23,9 @@ async function request<T>(
     signal?: AbortSignal;
   },
 ): Promise<T> {
-  const url = new URL(path.startsWith("http") ? path : `${API_BASE}${path}`);
+  // Bazowy origin pozwala na wzgledne API_BASE (np. "/api" na produkcji, ten sam host co frontend)
+  const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+  const url = new URL(path.startsWith("http") ? path : `${API_BASE}${path}`, origin);
 
   if (options?.query) {
     for (const [key, value] of Object.entries(options.query)) {
