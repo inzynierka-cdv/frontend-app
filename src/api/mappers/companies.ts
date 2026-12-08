@@ -2,7 +2,9 @@ import type { components } from "../generated/schema";
 import type { CompanyPrefill, LegalForm } from "@/lib/schemas/company";
 import { voivodeships } from "@/lib/labels";
 
-type CompanyLookupResponse = components["schemas"]["CompanyLookupResponse"];
+type CompanyLookupResponse = components["schemas"]["CompanyLookupResponse"] & {
+  started_on?: string | null;
+};
 type Address = components["schemas"]["Address"];
 
 function toLegalForm(value: string | null | undefined): LegalForm | undefined {
@@ -42,6 +44,7 @@ export function toCompanyPrefill(data: CompanyLookupResponse): CompanyPrefill {
     city: data.address?.city ?? undefined,
     voivodeship: toVoivodeship(data.address?.voivodeship),
     pkdMain: primaryPkd?.code,
+    startedOn: data.started_on ?? undefined,
   };
 
   return Object.fromEntries(

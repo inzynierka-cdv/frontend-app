@@ -51,6 +51,10 @@ describe("toCompanyPrefill", () => {
     expect(toCompanyPrefill(base).pkdMain).toBe("47.19.Z");
   });
 
+  it("przepisuje datę rozpoczęcia z CEIDG", () => {
+    expect(toCompanyPrefill({ ...base, started_on: "2014-07-29" }).startedOn).toBe("2014-07-29");
+  });
+
   it("pomija puste pola, żeby nie nadpisać formularza", () => {
     const result = toCompanyPrefill({ ...base, name: null, krs: null });
     expect(result).not.toHaveProperty("name");

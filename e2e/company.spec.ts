@@ -35,6 +35,9 @@ test.beforeEach(async ({ page }) => {
     if (route.request().method() === "PUT") {
       return route.fulfill({ json: { ...route.request().postDataJSON(), sizeCategory: "SMALL" } });
     }
+    if (route.request().method() === "DELETE") {
+      return route.fulfill({ status: 204, body: "" });
+    }
     return route.fulfill({
       status: 404,
       json: { detail: { code: "profile_not_found", message: "Nie zapisano jeszcze firmy" } },
@@ -75,7 +78,9 @@ test("wyszukanie po NIP uzupełnia dane, a zapis pokazuje potwierdzenie", async 
   await expect(page.getByText("Małe przedsiębiorstwo")).toBeVisible();
 
   await page.getByRole("button", { name: "Zapisz firmę" }).click();
-  await expect(page.getByText("Zapisano firmę")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Moja firma" })).toBeVisible();
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Moja firma", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: registryEntry.name })).toBeVisible();
 });
 
 test("wyszukanie po REGON też uzupełnia dane", async ({ page }) => {

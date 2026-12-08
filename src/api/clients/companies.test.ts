@@ -12,6 +12,7 @@ const profile = {
   city: "Warszawa",
   voivodeship: "mazowieckie",
   pkdMain: "62.01.Z",
+  startedOn: "",
   employees: 12,
   turnoverEur: 1,
   balanceSheetEur: 1,
