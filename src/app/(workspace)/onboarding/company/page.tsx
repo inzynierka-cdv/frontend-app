@@ -5,8 +5,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
-import type { CompanyRegistryMeta } from "@/api/clients/companies";
-import { companySchema, identifierSchema, type CompanyInput } from "@/lib/schemas/company";
+import type { CompanyProfile, CompanyRegistryMeta } from "@/api/clients/companies";
+import { companySchema, identifierSchema, type CompanyInput, type SizeCategory } from "@/lib/schemas/company";
 import { estimateSize } from "@/lib/companySize";
 import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/applyServerErrors";
@@ -14,7 +14,6 @@ import Field from "@/components/form/Field";
 import { lookupErrorMessage } from "@/components/company/lookupError";
 import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
-import SubmittedData from "@/components/form/SubmittedData";
 import PageHeader from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/controls";
 import { Checkbox } from "@/components/ui/choice";
@@ -22,11 +21,78 @@ import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
 
+const emptyForm = {
+  nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
+  city: "", voivodeship: "", pkdMain: "", startedOn: "", hasLinkedEnterprises: false,
+  linkedEnterprisesNote: "",
+};
+
+const emptyRegistry: CompanyRegistryMeta = {
+  status: null,
+  vatStatus: null,
+  sources: [],
+  fetchedAt: null,
+};
+
+function money(value: number) {
+  return new Intl.NumberFormat("pl-PL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value);
+}
+
+function CompanySummary({ profile, onEdit }: { profile: CompanyProfile; onEdit: () => void }) {
+  const address = [profile.street, `${profile.postalCode} ${profile.city}`, profile.voivodeship]
+    .filter(Boolean)
+    .join(", ");
+  const rows = [
+    ["Nazwa", profile.name],
+    ["NIP", profile.nip],
+    ["REGON", profile.regon || "—"],
+    ["KRS", profile.krs || "—"],
+    ["Forma prawna", legalFormLabels[profile.legalForm] ?? profile.legalForm],
+    ["Data rozpoczęcia", profile.startedOn || "—"],
+    ["Adres", address],
+    ["Główne PKD", profile.pkdMain],
+    ["Status w rejestrze", profile.status || "—"],
+    ["Status VAT", profile.vatStatus || "—"],
+    ["Zatrudnienie", String(profile.employees)],
+    ["Obrót, ostatni rok", money(profile.turnoverEur)],
+    ["Suma bilansowa, ostatni rok", money(profile.balanceSheetEur)],
+    ["Obrót, rok wcześniejszy", money(profile.turnoverPrevEur)],
+    ["Suma bilansowa, rok wcześniejszy", money(profile.balancePrevEur)],
+    ["Powiązania", profile.hasLinkedEnterprises ? profile.linkedEnterprisesNote || "Tak" : "Nie"],
+    ["Kategoria", sizeLabels[profile.sizeCategory as SizeCategory] ?? profile.sizeCategory],
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title="Moja firma"
+        description="Dane zapisane przy koncie. W edycji możesz pobrać je ponownie z CEIDG lub KRS."
+        actions={<Button onClick={onEdit}>Edytuj</Button>}
+      />
+      <div className="overflow-hidden rounded-card border border-line">
+        <table className="w-full text-left text-sm">
+          <tbody>
+            {rows.map(([label, value]) => (
+              <tr key={label} className="border-t border-line-soft first:border-t-0">
+                <th scope="row" className="w-[40%] px-4 py-3 font-medium text-ink-muted sm:px-5">
+                  {label}
+                </th>
+                <td className="px-4 py-3 text-ink sm:px-5">{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 function cleanIdentifier(value: string): string {
   return value.replace(/[\s-]/g, "");
 }
 
 export default function CompanyPage() {
+  const [editing, setEditing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [identifierError, setIdentifierError] = useState<string | null>(null);
@@ -93,8 +159,22 @@ export default function CompanyPage() {
     mutationFn: (values: CompanyInput) => api.companies.save({ ...values, ...registry }),
     onSuccess: (profile) => {
       queryClient.setQueryData(queryKeys.companies.me, profile);
+      setEditing(false);
     },
     onError: (error) => applyServerErrors(error, form.setError),
+  });
+
+  const clearCompany = useMutation({
+    mutationFn: () => api.companies.clear(),
+    onSuccess: () => {
+      queryClient.setQueryData(queryKeys.companies.me, null);
+      form.reset(emptyForm);
+      setRegistry(emptyRegistry);
+      setIdentifier("");
+      setIdentifierError(null);
+      setShowDetails(false);
+      setEditing(false);
+    },
   });
 
   const [employees, turnover, balance, linked] = useWatch({
@@ -103,10 +183,14 @@ export default function CompanyPage() {
   });
   const canEstimate = [employees, turnover, balance].every((n) => typeof n === "number" && !Number.isNaN(n));
 
+  if (saved.data && !editing) {
+    return <CompanySummary profile={saved.data} onEdit={() => setEditing(true)} />;
+  }
+
   return (
     <form onSubmit={handleSubmit((values) => createCompany.mutate(values))}>
       <PageHeader
-        title="Dodaj firmę"
+        title={saved.data ? "Edytuj firmę" : "Dodaj firmę"}
         description="Wpisz NIP lub REGON – nazwę, adres i PKD pobierzemy z rejestru. Resztę uzupełnisz sam."
       />
 
@@ -282,15 +366,23 @@ export default function CompanyPage() {
                 {createCompany.error.message}
               </Alert>
             )}
-            {createCompany.isSuccess && (
-              <Alert tone="success" title="Zapisano firmę">
-                <SubmittedData data={createCompany.variables} />
-              </Alert>
-            )}
-            <div>
+            <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={createCompany.isPending}>
                 {createCompany.isPending ? "Zapisuję…" : "Zapisz firmę"}
               </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => clearCompany.mutate()}
+                disabled={clearCompany.isPending}
+              >
+                {clearCompany.isPending ? "Czyszczę…" : "Wyczyść"}
+              </Button>
+              {saved.data && (
+                <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+                  Anuluj
+                </Button>
+              )}
             </div>
           </div>
         </>

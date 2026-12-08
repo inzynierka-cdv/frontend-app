@@ -59,6 +59,9 @@ const mockApi = {
     await delay(400);
     return { ...emptyRegistry, ...body, sizeCategory: "SMALL" };
   },
+  clear: async (): Promise<void> => {
+    await delay(200);
+  },
 };
 
 const realApi = {
@@ -75,6 +78,7 @@ const realApi = {
     }
   },
   save: (body: CompanyInput & Partial<CompanyRegistryMeta>) => http.put<CompanyProfile>("/companies/me", body),
+  clear: () => http.delete<void>("/companies/me"),
 };
 
 export const companiesApi = useMocks ? mockApi : realApi;

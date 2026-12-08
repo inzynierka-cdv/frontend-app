@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import { useMe } from "@/hooks/useMe";
 import Button, { ButtonLink } from "@/components/ui/Button";
@@ -52,6 +52,11 @@ function Brand() {
 }
 
 export default function Nav() {
+  const company = useQuery({
+    queryKey: queryKeys.companies.me,
+    queryFn: () => api.companies.get(),
+  });
+  const companyLabel = company.data ? "Moja firma" : "Dodaj firmę";
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -169,6 +174,7 @@ export default function Nav() {
                 )}
                 <ul className="flex flex-col gap-0.5">
                   {group.links.map((l) => {
+                    const label = l.href === "/onboarding/company" ? companyLabel : l.label;
                     const active = isActive(pathname, l.href);
                     return (
                       <li key={l.href}>
@@ -184,7 +190,7 @@ export default function Nav() {
                           )}
                         >
                           <Icon name={l.icon} className={cx("size-4", active ? "text-ink" : "text-ink-subtle")} />
-                          {l.label}
+                          {label}
                         </Link>
                       </li>
                     );
