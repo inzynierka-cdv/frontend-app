@@ -9,9 +9,6 @@ import EmptyState from "@/components/ui/EmptyState";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import { cx } from "@/components/ui/cx";
-import type { CallFilters } from "@/lib/schemas/call";
-
-const noFilters: CallFilters = { q: "", region: "", pkd: "", supportForm: "", eligibility: "" };
 
 const steps = [
   {
@@ -47,10 +44,11 @@ function ApplyContent() {
   const id = params.id;
   const [step, setStep] = useState(0);
   const calls = useQuery({
-    queryKey: queryKeys.calls.list(noFilters),
-    queryFn: () => api.calls.list(noFilters),
+    queryKey: queryKeys.calls.detail(id),
+    queryFn: () => api.calls.get(id),
   });
-  const call = calls.data?.find((item) => item.id === id);
+  // A closed call opens on its detail page, but there is nothing left to apply for
+  const call = calls.data && calls.data.status !== "closed" ? calls.data : undefined;
   const current = steps[step] ?? steps[0];
 
   return (
