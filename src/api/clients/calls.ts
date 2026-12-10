@@ -1,26 +1,35 @@
-import type { Call, CallDetail, CallFilters } from "@/lib/schemas/call";
+import type { CallDetail, CallFilters, CallPage } from "@/lib/schemas/call";
 import { ApiError, http } from "../http";
 
-const normalizePkd = (code: string) => code.replace(/\./g, "").trim().toUpperCase();
+export const CALLS_PER_PAGE = 20;
+// The backend's upper limit for perPage
+const MAX_PER_PAGE = 100;
 
-function matches(call: Call, f: CallFilters): boolean {
-  const q = f.q.trim().toLowerCase();
-  if (q && !call.title.toLowerCase().includes(q)) return false;
-  const nationwide = call.regions === null || call.regions.includes("country");
-  if (f.region && !nationwide && !call.regions?.includes(f.region)) return false;
-  if (f.pkd && call.pkd !== null) {
-    const prefix = normalizePkd(f.pkd);
-    if (!call.pkd.some((code) => normalizePkd(code).startsWith(prefix))) return false;
-  }
-  if (f.supportForm && call.supportForm !== f.supportForm) return false;
-  if (f.eligibility && call.eligibility !== f.eligibility) return false;
-  return true;
+// Filtering, matching and paging happen in the backend: the panel filters go as query parameters
+function query(filters: CallFilters, page: number, perPage: number) {
+  return {
+    q: filters.q.trim() || undefined,
+    region: filters.region || undefined,
+    pkd: filters.pkd.trim() || undefined,
+    supportForm: filters.supportForm || undefined,
+    eligibility: filters.eligibility || undefined,
+    page,
+    perPage,
+  };
 }
 
+const noFilters: CallFilters = { q: "", region: "", pkd: "", supportForm: "", eligibility: "" };
+
 export const callsApi = {
-  list: async (filters: CallFilters): Promise<Call[]> => {
-    const calls = await http.get<Call[]>("/calls");
-    return calls.filter((call) => matches(call, filters));
+  list: (filters: CallFilters, page = 1, perPage = CALLS_PER_PAGE): Promise<CallPage> =>
+    http.get<CallPage>("/calls", query(filters, page, perPage)),
+  // Every open call, page after page: for views that look calls up by id across the whole list
+  all: async (filters: CallFilters = noFilters): Promise<CallPage["data"]> => {
+    const first = await callsApi.list(filters, 1, MAX_PER_PAGE);
+    const rest = await Promise.all(
+      Array.from({ length: first.lastPage - 1 }, (_, i) => callsApi.list(filters, i + 2, MAX_PER_PAGE)),
+    );
+    return [first, ...rest].flatMap((page) => page.data);
   },
   get: async (id: string): Promise<CallDetail | null> => {
     try {

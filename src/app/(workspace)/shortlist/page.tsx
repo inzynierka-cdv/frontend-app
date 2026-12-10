@@ -13,10 +13,7 @@ import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import { cx } from "@/components/ui/cx";
-import type { CallFilters } from "@/lib/schemas/call";
 import type { ShortlistStatus } from "@/lib/schemas/shortlist";
-
-const noFilters: CallFilters = { q: "", region: "", pkd: "", supportForm: "", eligibility: "" };
 
 const tabs: { status: ShortlistStatus; label: string; empty: string }[] = [
   { status: "SAVED", label: "Zapisane", empty: "Oznacz nabór gwiazdką na liście, żeby wrócił tutaj." },
@@ -39,8 +36,8 @@ function ShortlistContent() {
   const [tab, setTab] = useState<ShortlistStatus>("SAVED");
   const shortlist = useShortlist();
   const calls = useQuery({
-    queryKey: queryKeys.calls.list(noFilters),
-    queryFn: () => api.calls.list(noFilters),
+    queryKey: queryKeys.calls.every(),
+    queryFn: () => api.calls.all(),
   });
   const change = useShortlistChange();
 

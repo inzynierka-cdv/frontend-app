@@ -40,6 +40,15 @@ export const callSchema = z.object({
   reasons: z.array(matchReasonSchema).optional(),
 });
 
+// One page of GET /calls: the list is matched and sorted as a whole in the backend, then cut into pages
+export const callPageSchema = z.object({
+  data: z.array(callSchema),
+  page: z.number(),
+  perPage: z.number(),
+  total: z.number(),
+  lastPage: z.number(),
+});
+
 export const callStatusSchema = z.enum(["announced", "open", "closed", "unknown"]);
 
 export const callDetailSchema = callSchema.extend({
@@ -59,6 +68,7 @@ export const callDetailSchema = callSchema.extend({
 });
 
 export type Call = z.infer<typeof callSchema>;
+export type CallPage = z.infer<typeof callPageSchema>;
 export type CallDetail = z.infer<typeof callDetailSchema>;
 export type CallStatus = z.infer<typeof callStatusSchema>;
 export type MatchReason = z.infer<typeof matchReasonSchema>;
