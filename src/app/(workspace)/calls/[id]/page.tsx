@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
@@ -164,7 +164,17 @@ function Description({ call }: { call: CallDetail }) {
   );
 }
 
+// useParams() zna id dopiero w przegladarce, a przy cacheComponents next build prerenderuje strone -
+// Suspense pozwala wyrenderowac reszte layoutu z gory i dociagnac te czesc po stronie klienta.
 export default function CallDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <CallDetailContent />
+    </Suspense>
+  );
+}
+
+function CallDetailContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const detail = useQuery({
