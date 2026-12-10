@@ -1,5 +1,5 @@
 import type { components } from "../generated/schema";
-import type { CompanyPrefill, LegalForm } from "@/lib/schemas/company";
+import { activityProfileSchema, type ActivityProfile, type CompanyPrefill, type LegalForm } from "@/lib/schemas/company";
 import { voivodeships } from "@/lib/labels";
 
 type CompanyLookupResponse = components["schemas"]["CompanyLookupResponse"] & {
@@ -24,6 +24,14 @@ function toStreet(address: Address): string {
   return [address.street, number].filter(Boolean).join(" ");
 }
 
+// Codes this frontend does not know (a newer backend) are dropped rather than failing the form
+function toActivityProfiles(values: string[] | undefined): ActivityProfile[] {
+  return (values ?? []).flatMap((value) => {
+    const parsed = activityProfileSchema.safeParse(value);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
 function toVoivodeship(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
   const v = value.toLowerCase().replace(/^województwo\s+/, "").trim();
@@ -45,6 +53,7 @@ export function toCompanyPrefill(data: CompanyLookupResponse): CompanyPrefill {
     voivodeship: toVoivodeship(data.address?.voivodeship),
     pkdMain: primaryPkd?.code,
     pkd: data.pkd.map((p) => p.code).filter(Boolean),
+    activityProfiles: toActivityProfiles(data.activity_profiles),
     startedOn: data.started_on ?? undefined,
   };
 

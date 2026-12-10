@@ -1,5 +1,5 @@
 import type { SupportForm, Eligibility } from "@/lib/schemas/call";
-import type { LegalForm, SizeCategory } from "@/lib/schemas/company";
+import type { ActivityProfile, LegalForm, SizeCategory } from "@/lib/schemas/company";
 import type { Theme, TriState } from "@/lib/schemas/preferences";
 
 export const supportFormLabels: Record<SupportForm, string> = {
@@ -57,4 +57,32 @@ export const themeLabels: Record<Theme, string> = {
   INVESTMENT: "Inwestycje (maszyny, budynki)",
   STARTUP: "Start działalności",
   OTHER: "Inne",
+};
+
+// Same codes as the backend's ACTIVITY_PROFILES and the loader's silver.activity_profile
+export const activityProfileLabels: Record<ActivityProfile, string> = {
+  AGRICULTURE: "Rolnictwo – uprawy",
+  LIVESTOCK: "Hodowla zwierząt",
+  AQUACULTURE: "Akwakultura (chów i hodowla ryb, organizmów wodnych)",
+  FISHING: "Rybołówstwo i rybactwo",
+  FORESTRY: "Leśnictwo i przemysł drzewny",
+  FOOD_PROCESSING: "Przetwórstwo spożywcze",
+  MANUFACTURING: "Produkcja przemysłowa i wydobycie",
+  CONSTRUCTION: "Budownictwo",
+  ENERGY: "Energetyka i OZE",
+  ENVIRONMENT: "Gospodarka odpadami, wodno-ściekowa, ochrona środowiska",
+  TRADE: "Handel",
+  TRANSPORT: "Transport i logistyka",
+  TOURISM: "Turystyka, hotelarstwo i gastronomia",
+  IT: "IT, oprogramowanie i telekomunikacja",
+  CREATIVE: "Kultura, media i przemysły kreatywne",
+  PROFESSIONAL: "Usługi profesjonalne i biznesowe",
+  RESEARCH: "Badania naukowe i prace rozwojowe",
+  FINANCE: "Finanse i ubezpieczenia",
+  REAL_ESTATE: "Nieruchomości",
+  HEALTH: "Ochrona zdrowia",
+  SOCIAL_CARE: "Pomoc społeczna i opieka",
+  EDUCATION: "Edukacja i szkolenia",
+  SPORT: "Sport i rekreacja",
+  PERSONAL_SERVICES: "Usługi dla ludności",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,22 +8,22 @@ import { api, queryKeys } from "@/api";
 import type { CompanyProfile, CompanyRegistryMeta } from "@/api/clients/companies";
 import { companySchema, identifierSchema, type CompanyInput, type SizeCategory } from "@/lib/schemas/company";
 import { estimateSize } from "@/lib/companySize";
-import { legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
+import { activityProfileLabels, legalFormLabels, sizeLabels, voivodeships } from "@/lib/labels";
 import { applyServerErrors } from "@/lib/applyServerErrors";
-import Field from "@/components/form/Field";
+import Field, { FieldSet } from "@/components/form/Field";
 import { lookupErrorMessage } from "@/components/company/lookupError";
 import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
 import PageHeader from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/controls";
-import { Checkbox } from "@/components/ui/choice";
+import { Checkbox, ChoiceChip } from "@/components/ui/choice";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
 
 const emptyForm = {
   nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
-  city: "", voivodeship: "", pkdMain: "", startedOn: "", hasLinkedEnterprises: false,
+  city: "", voivodeship: "", pkdMain: "", activityProfiles: [], startedOn: "", hasLinkedEnterprises: false,
   linkedEnterprisesNote: "",
 };
 
@@ -42,7 +42,8 @@ function CompanySummary({ profile, onEdit }: { profile: CompanyProfile; onEdit: 
   const address = [profile.street, `${profile.postalCode} ${profile.city}`, profile.voivodeship]
     .filter(Boolean)
     .join(", ");
-  const rows = [
+  const profiles = profile.activityProfiles ?? [];
+  const rows: [string, ReactNode][] = [
     ["Nazwa", profile.name],
     ["NIP", profile.nip],
     ["REGON", profile.regon || "—"],
@@ -51,6 +52,18 @@ function CompanySummary({ profile, onEdit }: { profile: CompanyProfile; onEdit: 
     ["Data rozpoczęcia", profile.startedOn || "—"],
     ["Adres", address],
     ["Główne PKD", profile.pkdMain],
+    [
+      "Profil działalności",
+      profiles.length > 0 ? (
+        <span className="flex flex-wrap gap-1.5">
+          {profiles.map((code) => (
+            <Badge key={code}>{activityProfileLabels[code] ?? code}</Badge>
+          ))}
+        </span>
+      ) : (
+        "— (wyliczymy z PKD)"
+      ),
+    ],
     ["Status w rejestrze", profile.status || "—"],
     ["Status VAT", profile.vatStatus || "—"],
     ["Zatrudnienie", String(profile.employees)],
@@ -108,7 +121,7 @@ export default function CompanyPage() {
     resolver: zodResolver(companySchema),
     defaultValues: {
       nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
-      city: "", voivodeship: "", pkdMain: "", startedOn: "", hasLinkedEnterprises: false,
+      city: "", voivodeship: "", pkdMain: "", activityProfiles: [], startedOn: "", hasLinkedEnterprises: false,
       linkedEnterprisesNote: "",
     },
   });
@@ -301,6 +314,23 @@ export default function CompanyPage() {
                 <Input placeholder="np. 62.01.Z" {...register("pkdMain")} />
               </Field>
             </div>
+          </FormSection>
+
+          <FormSection
+            title="Profil działalności"
+            description="Czym firma się zajmuje. Wiele naborów jest tylko dla jednej branży, np. rybactwa albo rolnictwa – na tej podstawie je dopasujemy."
+          >
+            <FieldSet
+              legend="Branże"
+              hint="Po pobraniu danych zaznaczyliśmy profile wynikające z kodów PKD z rejestru. Popraw, jeśli robisz coś innego."
+              error={errors.activityProfiles?.message}
+            >
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {Object.entries(activityProfileLabels).map(([value, label]) => (
+                  <ChoiceChip key={value} value={value} label={label} {...register("activityProfiles")} />
+                ))}
+              </div>
+            </FieldSet>
           </FormSection>
 
           <FormSection

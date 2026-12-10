@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import EligibilityBadge from "@/components/calls/EligibilityBadge";
 import MatchReasons, { MatchScore } from "@/components/calls/MatchReasons";
+import PageText from "@/components/calls/PageText";
 import PkdList from "@/components/calls/PkdList";
 import { ShortlistStar } from "@/components/calls/ShortlistActions";
 import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
@@ -17,8 +18,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
-import { supportFormLabels, themeLabels } from "@/lib/labels";
+import { activityProfileLabels, supportFormLabels, themeLabels } from "@/lib/labels";
 import type { CallDetail, CallStatus } from "@/lib/schemas/call";
+import type { ActivityProfile } from "@/lib/schemas/company";
 import type { Theme } from "@/lib/schemas/preferences";
 
 const statusLabels: Record<CallStatus, { label: string; tone: BadgeTone }> = {
@@ -46,7 +48,7 @@ const sourceLabels: Record<string, string> = {
   portal: "Portal Funduszy Europejskich",
   feng: "Harmonogram FENG",
   govpl: "gov.pl",
-  sedia: "Funding & Tenders (KE)",
+  sedia: "API Komisji Europejskiej (Funding & Tenders)",
   parp_calls: "PARP",
 };
 
@@ -74,8 +76,11 @@ function Facts({ items }: { items: { term: string; value: ReactNode }[] }) {
   );
 }
 
+const GUESSED = " (szacunkowo, z opisu naboru)";
+
 function CallFacts({ call }: { call: CallDetail }) {
   const programme = [call.program, call.measure].filter(Boolean).join(", ");
+  const profiles = (call.activityProfiles ?? []).map((p) => activityProfileLabels[p as ActivityProfile] ?? p);
   return (
     <Card>
       <CardHeader title="Najważniejsze informacje" />
@@ -94,7 +99,19 @@ function CallFacts({ call }: { call: CallDetail }) {
             term: "Dla kogo",
             value: call.groups.length ? call.groups.map((g) => groupLabels[g] ?? g).join(", ") : "nie podano",
           },
-          { term: "Branże (PKD)", value: <PkdList codes={call.pkd} /> },
+          {
+            term: "Profil działalności",
+            value: profiles.length ? `${profiles.join(", ")}${GUESSED}` : "dowolny",
+          },
+          {
+            term: "Branże (PKD)",
+            value: (
+              <>
+                <PkdList codes={call.pkd} />
+                {call.pkd && call.pkdConfidence === "inferred" && GUESSED}
+              </>
+            ),
+          },
           {
             term: "Źródła danych",
             value: call.sources.length ? call.sources.map((s) => sourceLabels[s] ?? s).join(", ") : "nie podano",
@@ -241,6 +258,7 @@ export default function CallDetailPage() {
             <div className="flex min-w-0 flex-col gap-4">
               <CallFacts call={call} />
               <Description call={call} />
+              <PageText text={call.pageText} url={call.pageUrl ?? call.url} />
             </div>
             <MatchPanel call={call} />
           </div>

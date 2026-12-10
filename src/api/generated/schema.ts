@@ -173,6 +173,11 @@ export interface components {
              * Format: date-time
              */
             fetched_at: string;
+            /**
+             * Activity Profiles
+             * @description Profiles the registry's PKD suggest, main code first. Derived, so cached lookups get them too.
+             */
+            readonly activity_profiles: string[];
         };
         /** GoogleLogin */
         GoogleLogin: {

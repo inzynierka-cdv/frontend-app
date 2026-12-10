@@ -20,6 +20,7 @@ const registryEntry = {
   pkd: [{ code: "62.01.Z", description: "Działalność związana z oprogramowaniem", primary: true }],
   sources: ["test"],
   fetched_at: "2026-12-03T10:00:00Z",
+  activity_profiles: ["IT"],
 };
 
 test.beforeAll(async ({ request }) => {
@@ -67,6 +68,10 @@ test("wyszukanie po NIP uzupełnia dane, a zapis pokazuje potwierdzenie", async 
   await expect(page.getByLabel("Kod pocztowy")).toHaveValue("00-950");
   await expect(page.getByLabel("Województwo")).toHaveValue("mazowieckie");
   await expect(page.getByLabel("Główne PKD")).toHaveValue("62.01.Z");
+  // The profile the registry's PKD suggest is ticked; the user can add another one
+  await expect(page.getByLabel("IT, oprogramowanie i telekomunikacja")).toBeChecked();
+  await expect(page.getByLabel("Handel")).not.toBeChecked();
+  await page.getByLabel("Badania naukowe i prace rozwojowe").check();
 
   await expect(page.getByText("uzupełnij trzy pola powyżej")).toBeVisible();
   await page.getByLabel("Zatrudnienie").fill("12");
@@ -81,6 +86,8 @@ test("wyszukanie po NIP uzupełnia dane, a zapis pokazuje potwierdzenie", async 
   await expect(page.getByRole("heading", { level: 1, name: "Moja firma" })).toBeVisible();
   await expect(page.getByRole("navigation").getByRole("link", { name: "Moja firma", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: registryEntry.name })).toBeVisible();
+  await expect(page.getByText("IT, oprogramowanie i telekomunikacja")).toBeVisible();
+  await expect(page.getByText("Badania naukowe i prace rozwojowe")).toBeVisible();
 });
 
 test("wyszukanie po REGON też uzupełnia dane", async ({ page }) => {

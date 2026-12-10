@@ -55,11 +55,18 @@ export const callDetailSchema = callSchema.extend({
   program: z.string().nullable(),
   measure: z.string().nullable(),
   description: z.string().nullable(),
+  // Text of the call's page on the institution's site, fetched by the data pipeline
+  pageText: z.string().nullable().optional(),
+  pageUrl: z.string().nullable().optional(),
   status: callStatusSchema,
   opensAt: z.string().nullable(),
   closesAt: z.string().nullable(),
   approximateDeadline: z.boolean(),
   themes: z.array(z.string()),
+  // 'inferred': the pipeline's model guessed the PKD from who may apply, the call does not list them
+  pkdConfidence: z.string().nullable().optional(),
+  // Lines of business the call is for, guessed from its description (codes of activityProfileLabels)
+  activityProfiles: z.array(z.string()).optional(),
   groups: z.array(z.string()),
   sources: z.array(z.string()),
   forSme: z.boolean().nullable(),

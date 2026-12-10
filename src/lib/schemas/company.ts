@@ -12,6 +12,14 @@ export const legalFormSchema = z.enum(
 
 export const sizeCategorySchema = z.enum(["MICRO", "SMALL", "MEDIUM", "LARGE"]);
 
+// The same 24 codes as app/companies/activity.py (backend) and silver.activity_profile (loader)
+export const activityProfileSchema = z.enum([
+  "AGRICULTURE", "LIVESTOCK", "AQUACULTURE", "FISHING", "FORESTRY", "FOOD_PROCESSING",
+  "MANUFACTURING", "CONSTRUCTION", "ENERGY", "ENVIRONMENT", "TRADE", "TRANSPORT",
+  "TOURISM", "IT", "CREATIVE", "PROFESSIONAL", "RESEARCH", "FINANCE",
+  "REAL_ESTATE", "HEALTH", "SOCIAL_CARE", "EDUCATION", "SPORT", "PERSONAL_SERVICES",
+]);
+
 const requiredNumber = z
   .number({ error: "Podaj liczbę" })
   .min(0, "Nie może być ujemne");
@@ -35,6 +43,8 @@ const companyObject = z.object({
   pkdMain: z.string().min(1, "Wymagane"),
   // Every PKD code from the registry lookup; not edited in the form, used by the call matching
   pkd: z.array(z.string()).optional(),
+  // Lines of business: suggested from PKD by the registry lookup, corrected by the user; used by the matching
+  activityProfiles: z.array(activityProfileSchema).optional(),
   startedOn: z.string(),
 
   employees: requiredNumber,
@@ -54,11 +64,12 @@ export const companySchema = companyObject.refine(
 export type CompanyInput = z.infer<typeof companySchema>;
 export type LegalForm = z.infer<typeof legalFormSchema>;
 export type SizeCategory = z.infer<typeof sizeCategorySchema>;
+export type ActivityProfile = z.infer<typeof activityProfileSchema>;
 
 
 export const companyLookupSchema = companyObject.pick({
   nip: true, name: true, regon: true, krs: true, legalForm: true,
-  street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true, pkd: true, startedOn: true,
+  street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true, pkd: true, activityProfiles: true, startedOn: true,
 });
 export type CompanyLookup = z.infer<typeof companyLookupSchema>;
 export type CompanyPrefill = Partial<CompanyLookup>;
