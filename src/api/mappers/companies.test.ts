@@ -24,6 +24,7 @@ const base: Response = {
   ],
   sources: ["KRS"],
   fetched_at: "2026-12-02T10:00:00Z",
+  activity_profiles: ["TRADE"],
 };
 
 describe("toCompanyPrefill", () => {
@@ -45,6 +46,14 @@ describe("toCompanyPrefill", () => {
   it("pomija województwo, którego nie ma na liście", () => {
     const unknown = { ...base, address: { ...base.address, voivodeship: "BAWARIA" } };
     expect(toCompanyPrefill(unknown)).not.toHaveProperty("voivodeship");
+  });
+
+  it("zaznacza profile działalności podpowiedziane z PKD", () => {
+    expect(toCompanyPrefill(base).activityProfiles).toEqual(["TRADE"]);
+    expect(toCompanyPrefill({ ...base, activity_profiles: ["FISHING", "NOWY_PROFIL"] }).activityProfiles).toEqual([
+      "FISHING",
+    ]);
+    expect(toCompanyPrefill({ ...base, activity_profiles: [] })).not.toHaveProperty("activityProfiles");
   });
 
   it("wybiera główne PKD", () => {
