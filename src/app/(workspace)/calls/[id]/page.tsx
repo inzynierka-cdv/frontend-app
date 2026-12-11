@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
@@ -183,6 +183,14 @@ function Description({ call }: { call: CallDetail }) {
 }
 
 export default function CallDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <CallDetailContent />
+    </Suspense>
+  );
+}
+
+function CallDetailContent() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const detail = useQuery({

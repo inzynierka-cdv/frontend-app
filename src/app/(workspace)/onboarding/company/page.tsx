@@ -132,13 +132,21 @@ export default function CompanyPage() {
     queryFn: () => api.companies.get(),
   });
 
+  const [syncedData, setSyncedData] = useState<CompanyProfile | null | undefined>(undefined);
+  if (saved.data !== syncedData) {
+    setSyncedData(saved.data);
+    if (saved.data) {
+      const { status, vatStatus, sources, fetchedAt } = saved.data;
+      setRegistry({ status, vatStatus, sources, fetchedAt });
+      setShowDetails(true);
+    }
+  }
+
   useEffect(() => {
     if (!saved.data) return;
     const { status, vatStatus, sources, fetchedAt, sizeCategory, ...values } = saved.data;
-    void sizeCategory;
+    void [status, vatStatus, sources, fetchedAt, sizeCategory];
     form.reset(values);
-    setRegistry({ status, vatStatus, sources, fetchedAt });
-    setShowDetails(true);
   }, [form, saved.data]);
 
   const lookup = useMutation({
