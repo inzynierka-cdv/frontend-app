@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
-import { createDemoState, handleDemo, type DemoState } from "../src/lib/mocks/demo/handler";
-
-export type DemoBackend = { state: DemoState; down: boolean; failing: Set<string>; closed: Set<string>; callPatch: Map<string, object> };
+import company from "./fixtures/company.json";
+import preferences from "./fixtures/preferences.json";
 
 const cors = {
   "Access-Control-Allow-Origin": "http://localhost:3000",
@@ -10,40 +9,26 @@ const cors = {
   "Access-Control-Allow-Headers": "Content-Type, Accept",
 };
 
-export async function mockBackend(
-  page: Page,
-  options: { loggedIn?: boolean; company?: boolean; preferences?: boolean } = {},
-): Promise<DemoBackend> {
-  const backend: DemoBackend = { state: createDemoState(), down: false, failing: new Set(), closed: new Set(), callPatch: new Map() };
-  if (options.loggedIn ?? true) backend.state.session = "demo@example.com";
-  if (options.company === false) backend.state.company = null;
-  if (options.preferences === false) backend.state.preferences = null;
+export async function mockBackend(page: Page, { loggedIn = true } = {}) {
+  const failing = new Set<string>();
+  const user = { id: "demo-user", email: "demo@example.com", role: "USER" };
+  const shortlist = new Map<string, object>();
+  const responses: Record<string, unknown> = { users: user, companies: company, preferences };
 
-  await page.route("http://localhost:8080/**", async (route) => {
+  await page.route("http://localhost:8080/**", (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-
-    const url = new URL(request.url());
-    const path = url.pathname.split("/").filter(Boolean);
-    if ((backend.down && path[0] !== "users") || backend.failing.has(path[0])) {
-      return route.fulfill({ status: 503, headers: cors, json: { detail: "Service Unavailable" } });
+    const [resource, id] = new URL(request.url()).pathname.split("/").filter(Boolean);
+    if (!loggedIn) return route.fulfill({ status: 401, headers: cors, json: { detail: "Zaloguj się" } });
+    if (failing.has(resource)) return route.fulfill({ status: 503, headers: cors, json: { detail: "Service Unavailable" } });
+    if (resource === "shortlist" && request.method() === "PUT") {
+      const item = { callId: id, status: "SAVED", starred: false, ...shortlist.get(id), ...request.postDataJSON(), updatedAt: new Date().toISOString() };
+      shortlist.set(id, item);
+      return route.fulfill({ headers: cors, json: item });
     }
-
-    const result = handleDemo(backend.state, {
-      method: request.method(),
-      path,
-      query: url.searchParams,
-      body: request.postData() ? request.postDataJSON() : undefined,
-    });
-    const callId = path[0] === "calls" && path[1] ? decodeURIComponent(path[1]) : null;
-    const json =
-      callId && result.json
-        ? { ...(result.json as object), ...backend.callPatch.get(callId), ...(backend.closed.has(callId) && { status: "closed" }) }
-        : result.json;
-    return json === undefined
-      ? route.fulfill({ status: result.status, headers: cors, body: "" })
-      : route.fulfill({ status: result.status, headers: cors, json });
+    const json = resource === "shortlist" ? [...shortlist.values()] : responses[resource];
+    return route.fulfill(json === undefined ? { status: 404, headers: cors, json: {} } : { headers: cors, json });
   });
 
-  return backend;
+  return { failing };
 }

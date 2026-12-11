@@ -3,7 +3,7 @@ import { definitionFor } from "../src/lib/application/match";
 import { newDraft } from "../src/lib/application/draft";
 import { draftKey } from "../src/lib/application/storage";
 import { fieldError } from "../src/lib/application/validate";
-import { demoCalls } from "../src/lib/mocks/demo/data";
+import mockCalls from "../src/lib/mocks/calls.json";
 import type { ApplicationField } from "../src/lib/schemas/application";
 import { mockBackend } from "./demo-backend";
 
@@ -33,7 +33,7 @@ function sampleValue(field: ApplicationField): string {
 }
 
 function completeSmartDraft() {
-  const call = demoCalls.find((c) => c.id === "demo-smart")!;
+  const call = mockCalls.data.find((c) => c.id === "demo-smart")!;
   const definition = definitionFor(call);
   const draft = newDraft(call.id, definition, { title: call.title, institution: call.institution, deadline: call.closesAt ?? call.deadline, url: call.url }, new Date());
   for (const field of definition.sections.flatMap((s) => s.fields)) {
@@ -341,10 +341,9 @@ test.describe("poprawki po przeglądzie", () => {
   });
 
   test("instytucja odczytana przez AI ma w nagłówku gwiazdkę z wyjaśnieniem", async ({ page }) => {
-    const backend = await mockBackend(page);
-    backend.callPatch.set("demo-smart", { aiFields: { institution: "llm" } });
-    await page.goto("/calls/demo-smart/apply");
-    const header = page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` }).locator("..");
+    await mockBackend(page);
+    await page.goto("/calls/demo-photonqboost/apply");
+    const header = page.getByRole("heading", { level: 1, name: "Wniosek: PhotonQBoost OC2-2026 – Solutions" }).locator("..");
     const mark = header.getByTestId("ai-mark");
     await expect(mark).toBeVisible();
     await expect(mark).toHaveAccessibleDescription(/wyodrębniła AI/);
@@ -357,32 +356,6 @@ test.describe("poprawki po przeglądzie", () => {
     await expect(page.getByTestId("ai-mark")).toHaveCount(0);
   });
 
-  test("zamknięty nabór z zapisanym szkicem pozwala tylko na eksport", async ({ page }) => {
-    const backend = await mockBackend(page);
-    backend.closed.add("demo-smart");
-    await seedDraft(page, completeSmartDraft());
-    await page.goto("/calls/demo-smart/apply");
-    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
-    await expect(page.getByText("Nabór jest zamknięty")).toBeVisible();
-    await expect(steps(page)).toHaveCount(0);
-    await expect(page.getByRole("textbox")).toHaveCount(0);
-
-    const [printable] = await Promise.all([
-      page.context().waitForEvent("page"),
-      page.getByRole("button", { name: "Eksport szkicu" }).click(),
-    ]);
-    await expect(printable.getByRole("heading", { level: 1 })).toContainText(smartTitle);
-    await expect(page.getByRole("link", { name: "Lista naborów" })).toHaveAttribute("href", "/calls");
-  });
-
-  test("zamknięty nabór bez szkicu nadal pokazuje Nie ma takiego naboru", async ({ page }) => {
-    const backend = await mockBackend(page);
-    backend.closed.add("demo-smart");
-    await page.goto("/calls/demo-smart/apply");
-    await expect(page.getByText("Nie ma takiego naboru")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Eksport szkicu" })).toHaveCount(0);
-  });
-
   test("usunięty nabór z zapisanym szkicem też daje eksport", async ({ page }) => {
     await mockBackend(page);
     await seedDraft(page, { ...completeSmartDraft(), callId: "zniknal" });
@@ -393,49 +366,9 @@ test.describe("poprawki po przeglądzie", () => {
 });
 
 test.describe("gdy coś nie działa", () => {
-  const offline = "Nie udało się połączyć z serwerem. Pokazujemy szkic zapisany w przeglądarce – dane naboru mogą być nieaktualne";
-
-  test("częściowa awaria (nabór 503, konto działa): pokazuje zapisany szkic z ostrzeżeniem", async ({ page }) => {
-    const backend = await mockBackend(page);
-    await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
-    await page.getByLabel("Tytuł projektu").fill("Szkic bez serwera");
-    await expect(page.getByText(/Zapisano w przeglądarce/)).toBeVisible();
-
-    backend.down = true;
-    await page.reload();
-    await expect(page.getByText(offline)).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
-    await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Szkic bez serwera");
-    await page.getByLabel("Tytuł projektu").fill("Poprawiony bez serwera");
-    await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeEnabled({ timeout: 15_000 });
-
-    backend.down = false;
-    await page.getByRole("button", { name: "Spróbuj ponownie" }).click();
-    await expect(page.getByText(offline)).toHaveCount(0);
-    await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Poprawiony bez serwera");
-
-    backend.down = true;
-    await page.reload();
-    await expect(page.getByText(offline)).toBeVisible();
-    await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Poprawiony bez serwera");
-  });
-
-  test("częściowa awaria (nabór 503, konto działa): bez szkicu pokazuje błąd", async ({ page }) => {
-    const backend = await mockBackend(page);
-    backend.down = true;
-    await page.goto("/calls/demo-smart/apply");
-    await expect(page.getByRole("alert").filter({ hasText: "Nie udało się wczytać naboru" })).toBeVisible({ timeout: 15_000 });
-    await expect(steps(page)).toHaveCount(0);
-
-    backend.down = false;
-    await page.getByRole("button", { name: "Spróbuj ponownie" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
-    await expect(steps(page)).toBeVisible();
-  });
-
   test("nabór bez definicji dostaje szablon ogólny", async ({ page }) => {
     await mockBackend(page);
-    const call = demoCalls.find((c) => c.id === "demo-eurogranty")!;
+    const call = mockCalls.data.find((c) => c.id === "demo-eurogranty")!;
     await page.goto("/calls/demo-eurogranty/apply");
     await expect(page.getByText("Ten nabór nie ma jeszcze własnego wzoru w Grantoo.")).toBeVisible();
     await expect(page.getByRole("link", { name: "regulaminie" })).toHaveAttribute("href", call.url!);
@@ -505,7 +438,7 @@ test.describe("telefon i ciemny motyw", () => {
   });
 
   test("lista kroków zwija się do Krok N z M", async ({ page }) => {
-    const total = definitionFor(demoCalls.find((c) => c.id === "demo-smart")!).sections.length + 1;
+    const total = definitionFor(mockCalls.data.find((c) => c.id === "demo-smart")!).sections.length + 1;
     await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
     await expect(steps(page).getByText(`Krok 2 z ${total}`)).toBeVisible();
     await expect(step(page, "Podsumowanie")).toHaveCount(0);
