@@ -17,6 +17,8 @@ const GAP = 10;
 const EDGE = 8;
 // Hovering past a mark on the way elsewhere should not flash its tooltip
 const HOVER_DELAY_MS = 120;
+const LEAVE_DELAY_MS = 100;
+const ARROW_INSET = 12;
 
 type TriggerProps = { "aria-describedby"?: string };
 
@@ -26,20 +28,30 @@ type TriggerProps = { "aria-describedby"?: string };
  * The bubble is position: fixed, so a card's rounded clip does not cut it, and stays in the DOM while hidden, so the
  * trigger's aria-describedby always points at its text. Escape, leaving the trigger or tapping elsewhere hides it.
  */
-export default function Tooltip({ content, children }: { content: ReactNode; children: ReactElement<TriggerProps> }) {
+export default function Tooltip({
+  content,
+  delay = HOVER_DELAY_MS,
+  children,
+}: {
+  content: ReactNode;
+  delay?: number;
+  children: ReactElement<TriggerProps>;
+}) {
   const id = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
   const timer = useRef<number | undefined>(undefined);
+  const pointer = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
 
   const show = (delay = 0) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setOpen(true), delay);
   };
-  const hide = () => {
+  const hide = (after = 0) => {
     window.clearTimeout(timer.current);
-    setOpen(false);
+    if (after) timer.current = window.setTimeout(() => setOpen(false), after);
+    else setOpen(false);
   };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -56,7 +68,8 @@ export default function Tooltip({ content, children }: { content: ReactNode; chi
       const left = Math.min(Math.max(a.left + a.width / 2 - b.width / 2, EDGE), window.innerWidth - b.width - EDGE);
       node.style.top = `${below ? a.bottom + GAP : a.top - GAP - b.height}px`;
       node.style.left = `${left}px`;
-      node.style.setProperty("--arrow-x", `${a.left + a.width / 2 - left}px`);
+      const arrow = Math.min(Math.max(a.left + a.width / 2 - left, ARROW_INSET), b.width - ARROW_INSET);
+      node.style.setProperty("--arrow-x", `${arrow}px`);
       node.dataset.side = below ? "below" : "above";
     };
     const onKey = (event: KeyboardEvent) => {
@@ -78,12 +91,25 @@ export default function Tooltip({ content, children }: { content: ReactNode; chi
     };
   }, [open]);
 
-  // A mouse opens it by hovering; touch has no hover, so a tap (click) opens it instead
+  // A mouse opens it by hovering; touch has no hover, so a tap (click) toggles it instead
   const onPointerEnter = (event: PointerEvent) => {
-    if (event.pointerType === "mouse") show(HOVER_DELAY_MS);
+    if (event.pointerType === "mouse") show(delay);
   };
   const onPointerLeave = (event: PointerEvent) => {
-    if (event.pointerType === "mouse") hide();
+    if (event.pointerType === "mouse") hide(LEAVE_DELAY_MS);
+  };
+  const onFocus = () => {
+    if (!pointer.current) show();
+  };
+  const onBlur = () => {
+    pointer.current = null;
+    hide();
+  };
+  const onClick = () => {
+    const type = pointer.current;
+    pointer.current = null;
+    if (type === "touch" || type === "pen") setOpen((value) => !value);
+    else show();
   };
 
   return (
@@ -92,9 +118,12 @@ export default function Tooltip({ content, children }: { content: ReactNode; chi
       className="inline-flex"
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      onFocus={() => show()}
-      onBlur={hide}
-      onClick={() => show()}
+      onPointerDown={(event) => {
+        pointer.current = event.pointerType;
+      }}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onClick={onClick}
     >
       {cloneElement(children, { "aria-describedby": id })}
       <span
@@ -103,7 +132,7 @@ export default function Tooltip({ content, children }: { content: ReactNode; chi
         role="tooltip"
         hidden={!open}
         data-side="above"
-        className="pointer-events-none fixed top-0 left-0 z-50 w-max max-w-64 rounded-control bg-black/80 px-2.5 py-1.5 text-left text-[13px] leading-snug font-normal text-pretty text-white shadow-raised ring-1 ring-white/10 backdrop-blur-sm motion-safe:animate-[tooltip-in_120ms_ease-out]"
+        className="fixed top-0 left-0 z-50 w-max max-w-64 rounded-control bg-black/80 px-2.5 py-1.5 text-left text-[13px] leading-snug font-normal text-pretty text-white shadow-raised ring-1 ring-white/10 backdrop-blur-sm motion-safe:animate-[tooltip-in_120ms_ease-out]"
       >
         {content}
         <span

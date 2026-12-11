@@ -32,14 +32,18 @@ describe("Checkbox z why", () => {
     expect(html).toContain(`Dlaczego pytamy: ${label}`);
   });
 
-  it("etykieta wskazuje checkbox, a przycisk steruje ukrytym panelem", () => {
+  it("etykieta wskazuje checkbox, a przycisk jest opisany ukrytym dymkiem", () => {
     const inputId = attr(html, "input", "id");
     expect(inputId).toBeTruthy();
     expect(attr(html, "label", "for")).toBe(inputId);
-    const panelId = attr(html, "button", "aria-controls");
-    expect(panelId).toBeTruthy();
-    expect(attr(html, "button", "aria-expanded")).toBe("false");
-    expect(html).toMatch(new RegExp(`<p id="${panelId}" hidden=""[^>]*>Bo liczy się wielkość.</p>`));
+    const tooltipId = attr(html, "button", "aria-describedby");
+    expect(tooltipId).toBeTruthy();
+    expect(attr(html, "button", "aria-expanded")).toBeNull();
+    expect(html).toMatch(new RegExp(`<span id="${tooltipId}" role="tooltip" hidden=""[^>]*>Bo liczy się wielkość.<`));
+  });
+
+  it("checkbox nie jest opisany przypisem", () => {
+    expect(attr(html, "input", "aria-describedby")).toBeNull();
   });
 
   it("przekazuje className na zewnętrzny kontener", () => {

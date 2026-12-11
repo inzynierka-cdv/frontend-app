@@ -2,9 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Field from "./Field";
-import { WhyButton, WhyPanel, whyAttributes } from "./WhyWeAsk";
-
-const noop = () => {};
+import WhyWeAsk, { WHY_DELAY_MS } from "./WhyWeAsk";
 
 type ControlProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
 const Control = (props: ControlProps) => createElement("input", props);
@@ -17,53 +15,45 @@ function attr(html: string, tag: string, name: string): string | null {
   return new RegExp(`\\s${name}(\\s|>|/)`).test(element) ? "" : null;
 }
 
-describe("whyAttributes", () => {
-  it("przełącza przycisk i panel w obie strony: zamknięty → otwarty → zamknięty → otwarty", () => {
-    const states = [false, true, false, true].map((open) => whyAttributes(open, "why-1"));
-    expect(states.map((s) => s.button["aria-expanded"])).toEqual([false, true, false, true]);
-    expect(states.map((s) => s.panel.hidden)).toEqual([true, false, true, false]);
-    for (const s of states) {
-      expect(s.button["aria-controls"]).toBe("why-1");
-      expect(s.panel.id).toBe("why-1");
-    }
-  });
-});
+function tooltip(html: string) {
+  const match = html.match(/<span\b([^>]*\brole="tooltip"[^>]*)>(.*?)<span aria-hidden="true"/);
+  if (!match) return null;
+  return {
+    id: match[1].match(/\bid="([^"]*)"/)?.[1],
+    hidden: /\shidden=""/.test(match[1]),
+    text: match[2],
+  };
+}
 
-describe("WhyButton", () => {
-  const render = (open: boolean) =>
-    renderToStaticMarkup(createElement(WhyButton, { subject: "Zatrudnienie", open, panelId: "p1", onToggle: noop }));
+describe("WhyWeAsk", () => {
+  const html = renderToStaticMarkup(
+    createElement(WhyWeAsk, { subject: "Zatrudnienie" } as Parameters<typeof WhyWeAsk>[0], "Bo tak liczymy wielkość."),
+  );
 
-  it("pokazuje stan aria-expanded w obie strony", () => {
-    expect([false, true, false, true].map((open) => attr(render(open), "button", "aria-expanded"))).toEqual([
-      "false",
-      "true",
-      "false",
-      "true",
-    ]);
+  it("pokazuje dymek po 1 s najechania", () => {
+    expect(WHY_DELAY_MS).toBe(1000);
   });
 
-  it("jest zwykłym przyciskiem wskazującym panel, z nazwą z tekstu, a nie z aria-label", () => {
-    const html = render(false);
+  it("jest zwykłym przyciskiem z nazwą z tekstu, a nie z aria-label", () => {
     expect(attr(html, "button", "type")).toBe("button");
-    expect(attr(html, "button", "aria-controls")).toBe("p1");
     expect(attr(html, "button", "aria-label")).toBeNull();
-    expect(html).toContain("Dlaczego pytamy: Zatrudnienie");
+    const button = html.match(/<button\b[^>]*>(.*?)<\/button>/)?.[1] ?? "";
+    expect(button).toContain("Dlaczego pytamy: Zatrudnienie");
+    expect(button).not.toContain("Bo tak liczymy wielkość.");
   });
-});
 
-describe("WhyPanel", () => {
-  const render = (open: boolean) =>
-    renderToStaticMarkup(createElement(WhyPanel, { id: "p1", open } as Parameters<typeof WhyPanel>[0], "Bo tak liczymy wielkość."));
+  it("opisuje przycisk ukrytym na starcie dymkiem role=tooltip z tekstem przypisu", () => {
+    const bubble = tooltip(html);
+    expect(bubble).not.toBeNull();
+    expect(bubble!.id).toBeTruthy();
+    expect(attr(html, "button", "aria-describedby")).toBe(bubble!.id);
+    expect(bubble!.hidden).toBe(true);
+    expect(bubble!.text).toBe("Bo tak liczymy wielkość.");
+  });
 
-  it("jest ukryty, gdy zamknięty, i widoczny, gdy otwarty – w obie strony", () => {
-    expect([false, true, false, true].map((open) => attr(render(open), "p", "hidden") !== null)).toEqual([
-      true,
-      false,
-      true,
-      false,
-    ]);
-    expect(attr(render(true), "p", "id")).toBe("p1");
-    expect(render(true)).toContain("Bo tak liczymy wielkość.");
+  it("nie jest już przełącznikiem rozwijanego panelu", () => {
+    expect(attr(html, "button", "aria-expanded")).toBeNull();
+    expect(attr(html, "button", "aria-controls")).toBeNull();
   });
 });
 
@@ -80,7 +70,7 @@ describe("Field z przypisem why", () => {
     ),
   );
 
-  it("etykieta nadal wskazuje pole, a przycisk nie jest jej częścią", () => {
+  it("etykieta nadal wskazuje pole, a przycisk ani dymek nie są jej częścią", () => {
     const inputId = attr(html, "input", "id");
     expect(inputId).toBeTruthy();
     expect(attr(html, "label", "for")).toBe(inputId);
@@ -88,25 +78,26 @@ describe("Field z przypisem why", () => {
     expect(label).toBe("Zatrudnienie");
   });
 
-  it("przycisk steruje panelem, który na starcie jest zamknięty", () => {
-    const panelId = attr(html, "button", "aria-controls");
-    expect(panelId).toBeTruthy();
-    expect(attr(html, "button", "aria-expanded")).toBe("false");
-    expect(html).toContain(`id="${panelId}" hidden=""`);
-    expect(html).toContain("Od liczby pracowników zależy wielkość.");
+  it("przycisk jest opisany dymkiem z tekstem przypisu, ukrytym na starcie", () => {
+    const bubble = tooltip(html);
+    expect(attr(html, "button", "aria-describedby")).toBe(bubble?.id);
+    expect(bubble?.hidden).toBe(true);
+    expect(bubble?.text).toBe("Od liczby pracowników zależy wielkość.");
   });
 
-  it("zachowuje podpowiedź opisującą pole", () => {
+  it("pole opisuje tylko podpowiedź, nie przypis", () => {
     const describedBy = attr(html, "input", "aria-describedby") ?? "";
+    expect(describedBy).not.toBe(tooltip(html)?.id);
     expect(html).toContain(`id="${describedBy}"`);
     expect(html).toContain("Etaty, średnio w roku");
   });
 });
 
 describe("Field bez why", () => {
-  it("nie renderuje przycisku ani panelu", () => {
+  it("nie renderuje przycisku ani dymka", () => {
     const html = renderToStaticMarkup(createElement(Field, { label: "Nazwa" } as FieldProps, createElement(Control)));
     expect(html).not.toContain("<button");
+    expect(html).not.toContain('role="tooltip"');
     expect(html).not.toContain("Dlaczego pytamy");
   });
 });

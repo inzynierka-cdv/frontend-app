@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signUpAndLogIn } from "./session";
+import { moveFromTriggerOntoTooltip, tooltipOf, watchHidden } from "./tooltip";
 
 test.beforeAll(async ({ request }) => {
   const ok = await request
@@ -54,4 +55,28 @@ test("gwiazdka przy wartości z AI pokazuje tooltip", async ({ page }) => {
   await page.mouse.move(0, 0);
   await mark.focus();
   await expect(tooltip).toBeVisible();
+});
+
+test("gwiazdka AI dalej pokazuje dymek po krótkim najechaniu i kliknięciu, bez migania", async ({ page }) => {
+  const mark = page.getByTestId("ai-mark").first();
+  test.skip((await mark.count()) === 0, "Żaden nabór na pierwszej stronie nie ma wartości z AI");
+  const bubble = await tooltipOf(mark);
+
+  await mark.hover();
+  await expect(bubble).toBeVisible({ timeout: 500 });
+  const changes = await watchHidden(bubble);
+  await moveFromTriggerOntoTooltip(page, mark, bubble);
+  await page.waitForTimeout(300);
+  await expect(bubble).toBeVisible();
+  expect(await changes()).toBe(0);
+
+  await page.mouse.move(0, 0);
+  await expect(bubble).toBeHidden();
+
+  await mark.click();
+  await expect(bubble).toBeVisible();
+  await mark.click();
+  await expect(bubble).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bubble).toBeHidden();
 });

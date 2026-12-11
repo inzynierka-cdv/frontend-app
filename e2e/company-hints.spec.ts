@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUpAndLogIn } from "./session";
+import { expectOnScreenAndOnTop, moveFromTriggerOntoTooltip, tooltipOf, watchHidden } from "./tooltip";
 
 const registryEntry = {
   name: "Przykładowa Firma Testowa Sp. z o.o.",
@@ -67,17 +68,24 @@ async function openCompanyForm(page: Page, { mobile }: { mobile: boolean }) {
   await expect(page.getByLabel("Nazwa")).toHaveValue(registryEntry.name);
 }
 
-async function expectToggles(page: Page, subject: string, text: string) {
-  const button = why(page, subject);
-  const panel = page.getByText(text, { exact: true });
-  await expect(button).toHaveAttribute("aria-expanded", "false");
-  await expect(panel).toBeHidden();
-  for (const open of [true, false, true]) {
-    await button.click();
-    await expect(button).toHaveAttribute("aria-expanded", String(open));
-    if (open) await expect(panel).toBeVisible();
-    else await expect(panel).toBeHidden();
-  }
+const texts = {
+  nip: "Po tym numerze pobierzemy nazwę, adres i PKD z CEIDG lub KRS, więc nie trzeba ich przepisywać.",
+  employees:
+    "Od liczby pracowników zależy, czy firma jest mikro (do 9 osób), mała (do 49) czy średnia (do 249).",
+  turnover:
+    "Wielkość firmy liczymy z zatrudnienia oraz obrotu albo sumy bilansowej – wystarczy, że jedno z dwóch mieści się w limicie.",
+  balance: "Gdy obrót przekracza limit, firma może się zmieścić sumą bilansową – dlatego pytamy o obie.",
+  linked:
+    "Przy udziałach ponad 25% do Twoich pracowników i obrotów dolicza się dane firm powiązanych – w całości albo proporcjonalnie do udziału – więc wielkość firmy może się zmienić.",
+};
+
+function controlBoxes(page: Page) {
+  return page.locator("form input, form select, form button").evaluateAll((els) =>
+    els
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round)),
+  );
 }
 
 test.describe("desktop", () => {
@@ -86,14 +94,100 @@ test.describe("desktop", () => {
     await openCompanyForm(page, { mobile: false });
   });
 
-  test("przypis przy polu otwiera się, zamyka i otwiera ponownie kliknięciem", async ({ page }) => {
-    await expectToggles(
-      page,
-      "Zatrudnienie",
-      "Od liczby pracowników zależy, czy firma jest mikro (do 9 osób), mała (do 49) czy średnia (do 249).",
-    );
-    await expect(why(page, "Roczny obrót")).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByText(/^Wielkość firmy liczymy z zatrudnienia/)).toBeHidden();
+  test("najechanie na ⓘ pokazuje dymek dopiero po 1 s, a zjechanie go chowa", async ({ page }) => {
+    const button = why(page, "Zatrudnienie");
+    const bubble = await tooltipOf(button);
+    await expect(bubble).toHaveText(texts.employees);
+    await expect(bubble).toBeHidden();
+    await expect(button).toHaveAccessibleDescription(texts.employees);
+
+    await button.hover();
+    await page.waitForTimeout(700);
+    await expect(bubble).toBeHidden();
+    await expect(bubble).toBeVisible({ timeout: 1000 });
+    await expect(page.getByRole("tooltip", { name: texts.employees })).toBeVisible();
+
+    await page.mouse.move(0, 0);
+    await expect(bubble).toBeHidden();
+  });
+
+  test("krótkie przejechanie nad ⓘ nie pokazuje dymka", async ({ page }) => {
+    const button = why(page, "Roczny obrót");
+    const bubble = await tooltipOf(button);
+    await button.hover();
+    await page.waitForTimeout(500);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1000);
+    await expect(bubble).toBeHidden();
+  });
+
+  test("dymek nie miga przy przejściu z ⓘ na dymek i znika po zjechaniu z niego", async ({ page }) => {
+    const button = why(page, "Roczny obrót");
+    const bubble = await tooltipOf(button);
+    await button.hover();
+    await expect(bubble).toBeVisible();
+    const changes = await watchHidden(bubble);
+    await moveFromTriggerOntoTooltip(page, button, bubble);
+    await page.waitForTimeout(300);
+    await expect(bubble).toBeVisible();
+    expect(await changes()).toBe(0);
+
+    await page.mouse.move(0, 0);
+    await expect(bubble).toBeHidden();
+  });
+
+  test("dymek leży nad interfejsem: nie przesuwa pól i mieści się na ekranie", async ({ page }) => {
+    await page.getByLabel(linkedLabel, { exact: true }).check();
+    const before = await controlBoxes(page);
+    for (const subject of ["NIP lub REGON", "Zatrudnienie", "Kto ma ponad 25%"]) {
+      const button = why(page, subject);
+      const bubble = await tooltipOf(button);
+      await button.hover();
+      await expect(bubble).toBeVisible();
+      await expect(bubble).toHaveCSS("position", "fixed");
+      await expectOnScreenAndOnTop(page, bubble);
+      expect(await controlBoxes(page)).toEqual(before);
+      await page.mouse.move(0, 0);
+      await expect(bubble).toBeHidden();
+    }
+  });
+
+  test("„Pobierz dane” zostaje przy polu także z błędem i otwartym dymkiem", async ({ page }) => {
+    const input = page.getByLabel("NIP lub REGON");
+    const button = page.getByRole("button", { name: "Pobierz dane" });
+    const tops = async () => {
+      const [a, b] = [await input.boundingBox(), await button.boundingBox()];
+      return Math.abs(a!.y - b!.y);
+    };
+    await input.fill("12345");
+    await button.click();
+    await expect(page.getByText("Podaj NIP (10 cyfr) lub REGON (9 albo 14 cyfr)")).toBeVisible();
+    expect(await tops()).toBeLessThan(1);
+    const info = why(page, "NIP lub REGON");
+    await info.hover();
+    await expect(await tooltipOf(info)).toBeVisible();
+    expect(await tops()).toBeLessThan(1);
+  });
+
+  test("fokus z klawiatury pokazuje dymek, Escape go chowa", async ({ page }) => {
+    const button = why(page, "Roczny obrót");
+    const bubble = await tooltipOf(button);
+    await page.getByLabel("Zatrudnienie").focus();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await expect(bubble).toBeVisible({ timeout: 500 });
+    await expect(bubble).toHaveText(texts.turnover);
+
+    await page.keyboard.press("Escape");
+    await expect(bubble).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(bubble).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(bubble).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(bubble).toBeHidden();
   });
 
   test("fokus z klawiatury obrysowuje tylko kółko ikony, a nie cały obszar dotyku", async ({ page }) => {
@@ -108,96 +202,40 @@ test.describe("desktop", () => {
     expect(styles).toEqual({ button: "none", circle: "solid" });
   });
 
-  test("przypis działa z klawiatury: Enter i Spacja w obie strony", async ({ page }) => {
-    const button = why(page, "Roczny obrót");
-    const panel = page.getByText(
-      "Wielkość firmy liczymy z zatrudnienia oraz obrotu albo sumy bilansowej – wystarczy, że jedno z dwóch mieści się w limicie.",
-      { exact: true },
-    );
-    await button.focus();
-    await page.keyboard.press("Enter");
-    await expect(button).toHaveAttribute("aria-expanded", "true");
-    await expect(panel).toBeVisible();
-    await page.keyboard.press("Space");
-    await expect(button).toHaveAttribute("aria-expanded", "false");
-    await expect(panel).toBeHidden();
-    await page.keyboard.press("Enter");
-    await expect(button).toHaveAttribute("aria-expanded", "true");
-    await expect(panel).toBeVisible();
-    await page.keyboard.press("Space");
-    await expect(button).toHaveAttribute("aria-expanded", "false");
-    await expect(panel).toBeHidden();
-  });
-
   test("ⓘ są tylko przy polach, o które pytamy z nowym wyjaśnieniem, a etykiety trafiają tylko w pola", async ({
     page,
   }) => {
     await page.getByLabel(linkedLabel, { exact: true }).check();
     await expect(page.getByRole("button", { name: /^Dlaczego pytamy: / })).toHaveCount(fieldsWithWhy.length + 1);
     await expect(page.locator("form label button")).toHaveCount(0);
+    await expect(page.locator("form label [role=tooltip]")).toHaveCount(0);
     for (const subject of ["Nazwa", "NIP", "REGON", "KRS (puste dla JDG)", "Ulica i numer"]) {
       await expect(why(page, subject)).toHaveCount(0);
     }
-    for (const label of fieldsWithWhy) {
-      const field = page.getByLabel(label, { exact: label === "Suma bilansowa" });
+    for (const label of [...fieldsWithWhy, linkedLabel]) {
+      const field = page.getByLabel(label, { exact: label === "Suma bilansowa" || label === linkedLabel });
       await expect(field).toHaveCount(1);
       expect(await field.evaluate((el) => el.tagName)).toMatch(/^(INPUT|SELECT)$/);
     }
   });
 
-  test("ⓘ przy udziałach nie przełącza checkboksa, a etykieta dalej go przełącza", async ({ page }) => {
+  test("ⓘ przy udziałach pokazuje dymek, nie przełączając checkboksa, a etykieta dalej go przełącza", async ({
+    page,
+  }) => {
     const checkbox = page.getByRole("checkbox", { name: linkedLabel, exact: true });
+    const button = why(page, linkedLabel);
+    const bubble = await tooltipOf(button);
     await expect(checkbox).not.toBeChecked();
-    await expectToggles(
-      page,
-      linkedLabel,
-      "Przy udziałach ponad 25% do Twoich pracowników i obrotów dolicza się dane firm powiązanych – w całości albo proporcjonalnie do udziału – więc wielkość firmy może się zmienić.",
-    );
-    await expect(checkbox).not.toBeChecked();
-
-    await page.getByText(linkedLabel, { exact: true }).click();
-    await expect(checkbox).toBeChecked();
-    await expectToggles(
-      page,
-      "Kto ma ponad 25%",
-      "Wpisz nazwę i udział, np. „ABC sp. z o.o. – 40%”. Na razie nie przeliczamy tego automatycznie – oznaczymy wielkość firmy jako niepewną, a te dane przydadzą się we wniosku.",
-    );
-    await page.getByText(linkedLabel, { exact: true }).click();
-    await expect(checkbox).not.toBeChecked();
-    await page.getByText(linkedLabel, { exact: true }).click();
-    await expect(checkbox).toBeChecked();
-  });
-
-  test("„Pobierz dane” zostaje przy polu NIP lub REGON przy zamkniętym i otwartym przypisie", async ({ page }) => {
-    const input = page.getByLabel("NIP lub REGON");
-    const button = page.getByRole("button", { name: "Pobierz dane" });
-    const bottoms = async () => {
-      const [a, b] = [await input.boundingBox(), await button.boundingBox()];
-      return Math.abs(a!.y + a!.height - (b!.y + b!.height));
-    };
-    expect(await bottoms()).toBeLessThan(1);
-    await why(page, "NIP lub REGON").click();
-    await expect(page.getByText(/^Po tym numerze pobierzemy nazwę/)).toBeVisible();
-    expect(await bottoms()).toBeLessThan(1);
-    await why(page, "NIP lub REGON").click();
-    await expect(page.getByText(/^Po tym numerze pobierzemy nazwę/)).toBeHidden();
-    expect(await bottoms()).toBeLessThan(1);
-  });
-
-  test("„Pobierz dane” zostaje przy polu także z błędem i otwartym przypisem", async ({ page }) => {
-    const input = page.getByLabel("NIP lub REGON");
-    const button = page.getByRole("button", { name: "Pobierz dane" });
-    const tops = async () => {
-      const [a, b] = [await input.boundingBox(), await button.boundingBox()];
-      return Math.abs(a!.y - b!.y);
-    };
-    await input.fill("12345");
     await button.click();
-    await expect(page.getByText("Podaj NIP (10 cyfr) lub REGON (9 albo 14 cyfr)")).toBeVisible();
-    expect(await tops()).toBeLessThan(1);
-    await why(page, "NIP lub REGON").click();
-    await expect(page.getByText(/^Po tym numerze pobierzemy nazwę/)).toBeVisible();
-    expect(await tops()).toBeLessThan(1);
+    await expect(bubble).toBeVisible();
+    await expect(bubble).toHaveText(texts.linked);
+    await expect(checkbox).not.toBeChecked();
+
+    await page.getByText(linkedLabel, { exact: true }).click();
+    await expect(checkbox).toBeChecked();
+    await expect(bubble).toBeHidden();
+    await page.getByText(linkedLabel, { exact: true }).click();
+    await expect(checkbox).not.toBeChecked();
   });
 
   test("ⓘ mają obszar dotyku co najmniej 24×24 px przy ikonie 16 px", async ({ page }) => {
@@ -236,18 +274,32 @@ test.describe("telefon", () => {
     await openCompanyForm(page, { mobile: true });
   });
 
-  test("przypisy otwierają się i zamykają w obie strony", async ({ page }) => {
-    await expectToggles(
-      page,
-      "Suma bilansowa",
-      "Gdy obrót przekracza limit, firma może się zmieścić sumą bilansową – dlatego pytamy o obie.",
-    );
+  test("dotknięcie ⓘ pokazuje dymek, kolejne go chowa, dotknięcie obok też chowa", async ({ page }) => {
+    const button = why(page, "Suma bilansowa");
+    const bubble = await tooltipOf(button);
+    const before = await controlBoxes(page);
+    for (const visible of [true, false, true]) {
+      await button.tap();
+      if (visible) await expect(bubble).toBeVisible({ timeout: 500 });
+      else await expect(bubble).toBeHidden();
+    }
+    await expect(bubble).toHaveText(texts.balance);
+    await expectOnScreenAndOnTop(page, bubble);
+    expect(await controlBoxes(page)).toEqual(before);
+
+    await page.getByRole("heading", { level: 1, name: "Dodaj firmę" }).tap();
+    await expect(bubble).toBeHidden();
+  });
+
+  test("dotknięcie ⓘ przy udziałach nie przełącza checkboksa", async ({ page }) => {
     const checkbox = page.getByRole("checkbox", { name: linkedLabel, exact: true });
-    await expectToggles(
-      page,
-      linkedLabel,
-      "Przy udziałach ponad 25% do Twoich pracowników i obrotów dolicza się dane firm powiązanych – w całości albo proporcjonalnie do udziału – więc wielkość firmy może się zmienić.",
-    );
+    const button = why(page, linkedLabel);
+    const bubble = await tooltipOf(button);
+    await button.tap();
+    await expect(bubble).toBeVisible();
+    await expect(checkbox).not.toBeChecked();
+    await button.tap();
+    await expect(bubble).toBeHidden();
     await expect(checkbox).not.toBeChecked();
   });
 
@@ -255,6 +307,31 @@ test.describe("telefon", () => {
     await page.getByLabel(linkedLabel, { exact: true }).check();
     await expectHitAreas(page, 44);
     await expect(page.locator("form label button")).toHaveCount(0);
+  });
+});
+
+test.describe("telefon 320 px", () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  test.beforeEach(async ({ page, request }) => {
+    test.skip(!(await backendUp(request)), "Backend nie działa na localhost:8080");
+    await openCompanyForm(page, { mobile: true });
+  });
+
+  test("każdy dymek mieści się na ekranie, leży na wierzchu i nie przesuwa pól", async ({ page }) => {
+    await page.getByLabel(linkedLabel, { exact: true }).check();
+    const buttons = await page.getByRole("button", { name: /^Dlaczego pytamy: / }).all();
+    expect(buttons.length).toBe(fieldsWithWhy.length + 1);
+    const before = await controlBoxes(page);
+    for (const button of buttons) {
+      const bubble = await tooltipOf(button);
+      await button.tap();
+      await expect(bubble).toBeVisible();
+      await expectOnScreenAndOnTop(page, bubble);
+      expect(await controlBoxes(page)).toEqual(before);
+      await button.tap();
+      await expect(bubble).toBeHidden();
+    }
   });
 });
 

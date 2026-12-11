@@ -2,7 +2,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { cx } from "./cx";
 import Icon from "./Icon";
-import { useWhy, WhyButton, WhyPanel } from "@/components/form/WhyWeAsk";
+import WhyWeAsk from "@/components/form/WhyWeAsk";
 
 const boxClasses = cx(
   "peer grid size-[18px] shrink-0 cursor-pointer appearance-none place-content-center rounded-[5px] border border-line-strong bg-surface",
@@ -49,31 +49,18 @@ function CheckboxWithWhy({
 }: ComponentProps<"input"> & { label: string; why: ReactNode }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const whyState = useWhy();
 
   return (
-    <div className={className}>
-      <div className="flex items-start gap-3 text-[15px] text-ink">
-        <span className="pt-0.5">
-          <Box id={inputId} {...props} />
-        </span>
-        <span className="min-w-0">
-          <label htmlFor={inputId} className="cursor-pointer">
-            {label}
-          </label>
-          <WhyButton
-            subject={label}
-            open={whyState.open}
-            panelId={whyState.panelId}
-            onToggle={whyState.toggle}
-          />
-        </span>
-      </div>
-      <div className="mt-2 ml-[30px]" hidden={!whyState.open}>
-        <WhyPanel id={whyState.panelId} open={whyState.open}>
-          {why}
-        </WhyPanel>
-      </div>
+    <div className={cx("flex items-start gap-3 text-[15px] text-ink", className)}>
+      <span className="pt-0.5">
+        <Box id={inputId} {...props} />
+      </span>
+      <span className="min-w-0">
+        <label htmlFor={inputId} className="cursor-pointer">
+          {label}
+        </label>
+        <WhyWeAsk subject={label}>{why}</WhyWeAsk>
+      </span>
     </div>
   );
 }

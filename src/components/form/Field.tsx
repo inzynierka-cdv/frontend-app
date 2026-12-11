@@ -1,7 +1,7 @@
 import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
-import { useWhy, WhyButton, WhyPanel } from "./WhyWeAsk";
+import WhyWeAsk from "./WhyWeAsk";
 
 type ControlProps = {
   id?: string;
@@ -41,7 +41,6 @@ export default function Field({
   children: ReactElement<ControlProps>;
 }) {
   const id = useId();
-  const whyState = useWhy();
   const labelElement = (
     <label htmlFor={id} className="text-sm font-medium text-ink">
       {label}
@@ -53,12 +52,7 @@ export default function Field({
       {why ? (
         <div className="flex items-center">
           {labelElement}
-          <WhyButton
-            subject={label}
-            open={whyState.open}
-            panelId={whyState.panelId}
-            onToggle={whyState.toggle}
-          />
+          <WhyWeAsk subject={label}>{why}</WhyWeAsk>
         </div>
       ) : (
         labelElement
@@ -67,11 +61,6 @@ export default function Field({
         <p id={`${id}-hint`} className="-mt-0.5 text-[13px] leading-snug text-ink-muted">
           {hint}
         </p>
-      )}
-      {why && (
-        <WhyPanel id={whyState.panelId} open={whyState.open}>
-          {why}
-        </WhyPanel>
       )}
       {cloneElement(children, {
         id,

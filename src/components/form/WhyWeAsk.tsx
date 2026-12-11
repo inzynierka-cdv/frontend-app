@@ -1,68 +1,42 @@
-"use client";
-
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
+import Tooltip from "@/components/ui/Tooltip";
 import { cx } from "@/components/ui/cx";
 
-export function whyAttributes(open: boolean, panelId: string) {
-  return {
-    button: { "aria-expanded": open, "aria-controls": panelId },
-    panel: { id: panelId, hidden: !open },
-  };
-}
+export const WHY_DELAY_MS = 1000;
 
-export function useWhy() {
-  const panelId = useId();
-  const [open, setOpen] = useState(false);
-  return { open, panelId, toggle: () => setOpen((value) => !value) };
-}
-
-export function WhyButton({
+export default function WhyWeAsk({
   subject,
-  open,
-  panelId,
-  onToggle,
+  children,
   className,
 }: {
   subject: string;
-  open: boolean;
-  panelId: string;
-  onToggle: () => void;
+  children: ReactNode;
   className?: string;
 }) {
   return (
-    <button
-      type="button"
-      {...whyAttributes(open, panelId).button}
-      onClick={onToggle}
-      className={cx(
-        "group/why relative -my-3 -mr-3.5 inline-grid shrink-0 cursor-pointer py-2.5 pr-3.5 pl-1.5 align-middle",
-        "focus-visible:outline-none!",
-        className,
-      )}
-    >
-      <span
-        className={cx(
-          "grid size-6 place-items-center rounded-full text-ink-subtle transition-colors duration-150 ease-out",
-          "group-hover/why:bg-surface-muted group-hover/why:text-ink",
-          "group-aria-expanded/why:bg-surface-muted group-aria-expanded/why:text-ink",
-          "group-focus-visible/why:outline-2 group-focus-visible/why:outline-offset-2 group-focus-visible/why:outline-accent",
-        )}
-      >
-        <Icon name="info" />
-      </span>
-      <span className="sr-only">Dlaczego pytamy: {subject}</span>
-    </button>
-  );
-}
-
-export function WhyPanel({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
-  return (
-    <p
-      {...whyAttributes(open, id).panel}
-      className="rounded-control bg-surface-muted px-3 py-2 text-[13px] leading-snug text-ink-muted"
-    >
-      {children}
-    </p>
+    <span className={cx("inline-flex shrink-0 align-middle", className)}>
+      <Tooltip content={children} delay={WHY_DELAY_MS}>
+        <button
+          type="button"
+          className={cx(
+            "group/why relative -my-3 -mr-3.5 inline-grid shrink-0 cursor-help py-2.5 pr-3.5 pl-1.5",
+            "focus-visible:outline-none!",
+          )}
+        >
+          <span
+            className={cx(
+              "grid size-6 place-items-center rounded-full text-ink-subtle transition-colors duration-150 ease-out",
+              "group-hover/why:bg-surface-muted group-hover/why:text-ink",
+              "group-focus-visible/why:bg-surface-muted group-focus-visible/why:text-ink",
+              "group-focus-visible/why:outline-2 group-focus-visible/why:outline-offset-2 group-focus-visible/why:outline-accent",
+            )}
+          >
+            <Icon name="info" />
+          </span>
+          <span className="sr-only">Dlaczego pytamy: {subject}</span>
+        </button>
+      </Tooltip>
+    </span>
   );
 }
