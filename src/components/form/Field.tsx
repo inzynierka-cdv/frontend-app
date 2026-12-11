@@ -1,6 +1,7 @@
 import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
 import Icon from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
+import { useWhy, WhyButton, WhyPanel } from "./WhyWeAsk";
 
 type ControlProps = {
   id?: string;
@@ -25,6 +26,7 @@ export function describedBy(id: string, hint: unknown, error: unknown): string |
 export default function Field({
   label,
   hint,
+  why,
   note,
   error,
   className,
@@ -32,22 +34,44 @@ export default function Field({
 }: {
   label: string;
   hint?: ReactNode;
+  why?: ReactNode;
   note?: ReactNode;
   error?: string;
   className?: string;
   children: ReactElement<ControlProps>;
 }) {
   const id = useId();
+  const whyState = useWhy();
+  const labelElement = (
+    <label htmlFor={id} className="text-sm font-medium text-ink">
+      {label}
+    </label>
+  );
 
   return (
     <div className={cx("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
+      {why ? (
+        <div className="flex items-center">
+          {labelElement}
+          <WhyButton
+            subject={label}
+            open={whyState.open}
+            panelId={whyState.panelId}
+            onToggle={whyState.toggle}
+          />
+        </div>
+      ) : (
+        labelElement
+      )}
       {hint && (
         <p id={`${id}-hint`} className="-mt-0.5 text-[13px] leading-snug text-ink-muted">
           {hint}
         </p>
+      )}
+      {why && (
+        <WhyPanel id={whyState.panelId} open={whyState.open}>
+          {why}
+        </WhyPanel>
       )}
       {cloneElement(children, {
         id,

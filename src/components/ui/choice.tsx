@@ -1,7 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { cx } from "./cx";
 import Icon from "./Icon";
+import { useWhy, WhyButton, WhyPanel } from "@/components/form/WhyWeAsk";
 
 const boxClasses = cx(
   "peer grid size-[18px] shrink-0 cursor-pointer appearance-none place-content-center rounded-[5px] border border-line-strong bg-surface",
@@ -22,7 +23,13 @@ function Box(props: ComponentProps<"input">) {
   );
 }
 
-export function Checkbox({ label, className, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
+type CheckboxProps = ComponentProps<"input"> &
+  ({ label: ReactNode; why?: undefined } | { label: string; why: ReactNode });
+
+export function Checkbox({ label, why, className, ...props }: CheckboxProps) {
+  if (why && typeof label === "string") {
+    return <CheckboxWithWhy label={label} why={why} className={className} {...props} />;
+  }
   return (
     <label className={cx("flex cursor-pointer items-start gap-3 text-[15px] text-ink", className)}>
       <span className="pt-0.5">
@@ -30,6 +37,44 @@ export function Checkbox({ label, className, ...props }: ComponentProps<"input">
       </span>
       <span className="min-w-0">{label}</span>
     </label>
+  );
+}
+
+function CheckboxWithWhy({
+  label,
+  why,
+  className,
+  id,
+  ...props
+}: ComponentProps<"input"> & { label: string; why: ReactNode }) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const whyState = useWhy();
+
+  return (
+    <div className={className}>
+      <div className="flex items-start gap-3 text-[15px] text-ink">
+        <span className="pt-0.5">
+          <Box id={inputId} {...props} />
+        </span>
+        <span className="min-w-0">
+          <label htmlFor={inputId} className="cursor-pointer">
+            {label}
+          </label>
+          <WhyButton
+            subject={label}
+            open={whyState.open}
+            panelId={whyState.panelId}
+            onToggle={whyState.toggle}
+          />
+        </span>
+      </div>
+      <div className="mt-2 ml-[30px]" hidden={!whyState.open}>
+        <WhyPanel id={whyState.panelId} open={whyState.open}>
+          {why}
+        </WhyPanel>
+      </div>
+    </div>
   );
 }
 
