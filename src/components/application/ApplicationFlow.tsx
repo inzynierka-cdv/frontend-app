@@ -36,6 +36,7 @@ export default function ApplicationFlow({
   definition,
   prefill,
   notices,
+  institutionMark,
 }: {
   userId: string;
   callId: string;
@@ -44,12 +45,19 @@ export default function ApplicationFlow({
   definition: ApplicationDefinition;
   prefill: PrefillContext | null;
   notices?: ReactNode;
+  institutionMark?: ReactNode;
 }) {
   const { draft, corrupt, saveState, setAnswer, restore, markReady } = useApplicationDraft({ userId, callId, definition, call, prefill });
 
-  const description = [call.institution, callNumber && `nabór ${callNumber}`, "szkic, nic stąd nie trafia do instytucji"]
-    .filter(Boolean)
-    .join(" · ");
+  const rest = [callNumber && `nabór ${callNumber}`, "szkic, nic stąd nie trafia do instytucji"].filter(Boolean).join(" · ");
+  const description = call.institution ? (
+    <>
+      {call.institution}
+      {institutionMark} · {rest}
+    </>
+  ) : (
+    rest
+  );
 
   if (!draft) {
     return (
@@ -92,7 +100,7 @@ function FlowContent({
 }: {
   draft: ApplicationDraft;
   call: ApplicationDraft["call"];
-  description: string;
+  description: ReactNode;
   definition: ApplicationDefinition;
   prefill: PrefillContext | null;
   notices?: ReactNode;

@@ -340,6 +340,23 @@ test.describe("poprawki po przeglądzie", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toHaveCount(0);
   });
 
+  test("instytucja odczytana przez AI ma w nagłówku gwiazdkę z wyjaśnieniem", async ({ page }) => {
+    const backend = await mockBackend(page);
+    backend.callPatch.set("demo-smart", { aiFields: { institution: "llm" } });
+    await page.goto("/calls/demo-smart/apply");
+    const header = page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` }).locator("..");
+    const mark = header.getByTestId("ai-mark");
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAccessibleDescription(/wyodrębniła AI/);
+  });
+
+  test("instytucja ze źródła nie ma gwiazdki", async ({ page }) => {
+    await mockBackend(page);
+    await page.goto("/calls/demo-smart/apply");
+    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
+    await expect(page.getByTestId("ai-mark")).toHaveCount(0);
+  });
+
   test("zamknięty nabór z zapisanym szkicem pozwala tylko na eksport", async ({ page }) => {
     const backend = await mockBackend(page);
     backend.closed.add("demo-smart");

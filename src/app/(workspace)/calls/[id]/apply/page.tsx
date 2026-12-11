@@ -7,6 +7,7 @@ import { api, queryKeys } from "@/api";
 import ApplicationFlow from "@/components/application/ApplicationFlow";
 import ExportButton from "@/components/application/ExportButton";
 import RetryAlert from "@/components/application/RetryAlert";
+import AiMark, { aiKind } from "@/components/calls/AiMark";
 import { ButtonLink } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PageHeader from "@/components/ui/PageHeader";
@@ -152,6 +153,7 @@ function ApplyContent() {
       definition={definition}
       prefill={prefill}
       notices={offlineNotice ?? profileNotice}
+      institutionMark={call && <AiMark kind={aiKind(call, "institution")} />}
     />
   );
 }
