@@ -305,10 +305,80 @@ test.describe("kroki końcowe", () => {
   });
 });
 
+test.describe("poprawki po przeglądzie", () => {
+  test("zmiana zapisuje się, gdy zaraz po wpisaniu przejdziesz na inną stronę", async ({ page }) => {
+    await mockBackend(page);
+    await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
+    await page.getByLabel("Tytuł projektu").fill("Ostatnia zmiana");
+    await page.getByRole("link", { name: "Nabory" }).first().click();
+    await expect(page).toHaveURL(/\/calls$/);
+    const key = draftKey("demo-user", "demo-smart");
+    await expect
+      .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}").answers?.title ?? null, key))
+      .toBe("Ostatnia zmiana");
+  });
+
+  test("ekran złożenia pokazuje aktualny termin naboru, a nie ten zapisany w szkicu", async ({ page }) => {
+    await mockBackend(page);
+    const draft = completeSmartDraft();
+    const stale = { ...draft, status: "ready", call: { ...draft.call, deadline: "2026-12-01" } };
+    await seedDraft(page, stale);
+    await page.goto("/calls/demo-smart/apply?krok=zlozenie");
+    await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toBeVisible();
+    await expect(page.getByText("Wyślij wniosek przed 29.12.2026.")).toBeVisible();
+    await expect(page.getByText("Wyślij wniosek przed 01.12.2026.")).toHaveCount(0);
+  });
+
+  test("szkic oznaczony jako gotowy, ale z brakami, nie pokazuje ekranu złożenia", async ({ page }) => {
+    await mockBackend(page);
+    const draft = completeSmartDraft();
+    const incomplete = { ...draft, status: "ready", answers: { ...draft.answers, title: "" } };
+    await seedDraft(page, incomplete);
+    await page.goto("/calls/demo-smart/apply?krok=zlozenie");
+    await expect(page).toHaveURL(/krok=podsumowanie/);
+    await expect(page.getByRole("heading", { name: /Uzupełnij przed złożeniem \(1\)/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toHaveCount(0);
+  });
+
+  test("zamknięty nabór z zapisanym szkicem pozwala tylko na eksport", async ({ page }) => {
+    const backend = await mockBackend(page);
+    backend.closed.add("demo-smart");
+    await seedDraft(page, completeSmartDraft());
+    await page.goto("/calls/demo-smart/apply");
+    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
+    await expect(page.getByText("Nabór jest zamknięty")).toBeVisible();
+    await expect(steps(page)).toHaveCount(0);
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+
+    const [printable] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.getByRole("button", { name: "Eksport szkicu" }).click(),
+    ]);
+    await expect(printable.getByRole("heading", { level: 1 })).toContainText(smartTitle);
+    await expect(page.getByRole("link", { name: "Lista naborów" })).toHaveAttribute("href", "/calls");
+  });
+
+  test("zamknięty nabór bez szkicu nadal pokazuje Nie ma takiego naboru", async ({ page }) => {
+    const backend = await mockBackend(page);
+    backend.closed.add("demo-smart");
+    await page.goto("/calls/demo-smart/apply");
+    await expect(page.getByText("Nie ma takiego naboru")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Eksport szkicu" })).toHaveCount(0);
+  });
+
+  test("usunięty nabór z zapisanym szkicem też daje eksport", async ({ page }) => {
+    await mockBackend(page);
+    await seedDraft(page, { ...completeSmartDraft(), callId: "zniknal" });
+    await page.goto("/calls/zniknal/apply");
+    await expect(page.getByText("Nie ma już tego naboru")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Eksport szkicu" })).toBeVisible();
+  });
+});
+
 test.describe("gdy coś nie działa", () => {
   const offline = "Nie udało się połączyć z serwerem. Pokazujemy szkic zapisany w przeglądarce – dane naboru mogą być nieaktualne";
 
-  test("503 z zapisanym szkicem pokazuje szkic z ostrzeżeniem", async ({ page }) => {
+  test("częściowa awaria (nabór 503, konto działa): pokazuje zapisany szkic z ostrzeżeniem", async ({ page }) => {
     const backend = await mockBackend(page);
     await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
     await page.getByLabel("Tytuł projektu").fill("Szkic bez serwera");
@@ -333,7 +403,7 @@ test.describe("gdy coś nie działa", () => {
     await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Poprawiony bez serwera");
   });
 
-  test("503 bez szkicu pokazuje błąd", async ({ page }) => {
+  test("częściowa awaria (nabór 503, konto działa): bez szkicu pokazuje błąd", async ({ page }) => {
     const backend = await mockBackend(page);
     backend.down = true;
     await page.goto("/calls/demo-smart/apply");

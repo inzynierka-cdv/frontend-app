@@ -14,6 +14,7 @@ import {
   ATTACHMENTS_STEP,
   SUBMIT_STEP,
   SUMMARY_STEP,
+  canSubmit,
   firstIncompleteStep,
   overallProgress,
   sectionNote,
@@ -113,7 +114,8 @@ function FlowContent({
 
   const requested = searchParams.get("krok");
   const submitting = requested === SUBMIT_STEP;
-  const showSubmit = submitting && draft.status === "ready";
+  const submittable = canSubmit(definition, draft);
+  const showSubmit = submitting && submittable;
   const moved = requested === ATTACHMENTS_STEP;
   const current =
     submitting || moved ? SUMMARY_STEP : steps.some((s) => s.id === requested) ? (requested as string) : fallbackStep;
@@ -123,7 +125,7 @@ function FlowContent({
   const go = (id: string) => router.push(href(id));
 
   const summaryHref = href(SUMMARY_STEP);
-  const redirect = moved || (submitting && draft.status !== "ready");
+  const redirect = moved || (submitting && !submittable);
 
   useEffect(() => {
     if (redirect) router.replace(summaryHref, { scroll: false });

@@ -20,6 +20,18 @@ describe("prefillValue", () => {
   });
 });
 
+describe("wielkość firmy", () => {
+  it("bierze kategorię z profilu, gdy jest", () => {
+    const medium = { ...company, sizeCategory: "MEDIUM" };
+    expect(prefillValue("company.size", { ...ctx, company: medium })).toBe("Średnie przedsiębiorstwo");
+  });
+
+  it("liczy z danych, gdy profil nie ma znanej kategorii", () => {
+    const unknown = { ...company, sizeCategory: "" };
+    expect(prefillValue("company.size", { ...ctx, company: unknown })).toBe("Małe przedsiębiorstwo");
+  });
+});
+
 describe("applyPrefill", () => {
   it("wypełnia puste pola i zapamiętuje wstawioną wartość", () => {
     const draft = applyPrefill(definition, emptyDraft(), ctx);

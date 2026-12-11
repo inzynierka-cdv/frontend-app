@@ -17,13 +17,22 @@ const normalize = (text: string) =>
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "");
 
+function callNumbers(call: CallForMatch): string[] {
+  return extractCallNumbers([call.title, call.measure, call.description].filter(Boolean).join(" "));
+}
+
+export function callNumberFor(call: CallForMatch, def: ApplicationDefinition): string | null {
+  return callNumbers(call)[0] ?? def.callNumber ?? null;
+}
+
 export function definitionFor(
   call: CallForMatch,
   defs: ApplicationDefinition[] = applicationDefinitions,
 ): ApplicationDefinition {
-  const numbers = new Set(extractCallNumbers([call.title, call.measure, call.description].filter(Boolean).join(" ")));
+  const numbers = new Set(callNumbers(call));
   const byNumber = defs.find((d) => d.match.callNumbers.some((n) => numbers.has(n.toUpperCase())));
   if (byNumber) return byNumber;
+  if (numbers.size > 0) return genericDefinition;
 
   const title = normalize(call.title);
   return defs.find((d) => d.match.titleIncludes.some((t) => title.includes(normalize(t)))) ?? genericDefinition;

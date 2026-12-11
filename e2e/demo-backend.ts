@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { createDemoState, handleDemo, type DemoState } from "../src/lib/mocks/demo/handler";
 
-export type DemoBackend = { state: DemoState; down: boolean; failing: Set<string> };
+export type DemoBackend = { state: DemoState; down: boolean; failing: Set<string>; closed: Set<string> };
 
 const cors = {
   "Access-Control-Allow-Origin": "http://localhost:3000",
@@ -14,7 +14,7 @@ export async function mockBackend(
   page: Page,
   options: { loggedIn?: boolean; company?: boolean; preferences?: boolean } = {},
 ): Promise<DemoBackend> {
-  const backend: DemoBackend = { state: createDemoState(), down: false, failing: new Set() };
+  const backend: DemoBackend = { state: createDemoState(), down: false, failing: new Set(), closed: new Set() };
   if (options.loggedIn ?? true) backend.state.session = "demo@example.com";
   if (options.company === false) backend.state.company = null;
   if (options.preferences === false) backend.state.preferences = null;
@@ -35,9 +35,13 @@ export async function mockBackend(
       query: url.searchParams,
       body: request.postData() ? request.postDataJSON() : undefined,
     });
-    return result.json === undefined
+    const json =
+      path[0] === "calls" && path[1] && backend.closed.has(decodeURIComponent(path[1])) && result.json
+        ? { ...(result.json as object), status: "closed" }
+        : result.json;
+    return json === undefined
       ? route.fulfill({ status: result.status, headers: cors, body: "" })
-      : route.fulfill({ status: result.status, headers: cors, json: result.json });
+      : route.fulfill({ status: result.status, headers: cors, json });
   });
 
   return backend;

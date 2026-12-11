@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applicationDraftSchema } from "@/lib/schemas/application";
 import { definition, emptyDraft } from "./fixtures/context";
-import { markReady, newDraft, reconcileDraft, setAnswer } from "./draft";
+import { markReady, newDraft, reconcileDraft, refreshCall, setAnswer } from "./draft";
 
 const now = new Date("2026-12-11T12:00:00.000Z");
 const later = new Date("2026-12-11T12:05:00.000Z");
@@ -29,7 +29,25 @@ describe("zmiany szkicu", () => {
   });
 });
 
+describe("refreshCall", () => {
+  it("bez zmian zwraca ten sam szkic", () => {
+    const draft = emptyDraft();
+    expect(refreshCall(draft, { ...draft.call })).toBe(draft);
+  });
+
+  it("podmienia dane naboru, nie ruszając odpowiedzi, statusu i czasu zapisu", () => {
+    const draft = markReady(setAnswer(emptyDraft(), "title", "Projekt", now), now);
+    const next = refreshCall(draft, { ...draft.call, deadline: "2027-01-20", title: "Nowy tytuł" });
+    expect(next.call).toMatchObject({ deadline: "2027-01-20", title: "Nowy tytuł" });
+    expect(next).toMatchObject({ answers: { title: "Projekt" }, status: "ready", savedAt: draft.savedAt });
+  });
+});
+
 describe("reconcileDraft", () => {
+  it("po zmianie definicji gotowy szkic wraca do edycji", () => {
+    const ready = markReady(emptyDraft({ definitionId: "stara" }), now);
+    expect(reconcileDraft(ready, definition).status).toBe("in_progress");
+  });
   it("bez zmiany definicji zwraca ten sam szkic", () => {
     const draft = emptyDraft();
     expect(reconcileDraft(draft, definition)).toBe(draft);

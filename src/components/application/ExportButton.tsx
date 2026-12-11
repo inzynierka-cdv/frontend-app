@@ -10,10 +10,12 @@ export default function ExportButton({
   definition,
   draft,
   block = false,
+  primary = false,
 }: {
   definition: ApplicationDefinition;
   draft: ApplicationDraft;
   block?: boolean;
+  primary?: boolean;
 }) {
   const [blocked, setBlocked] = useState(false);
 
@@ -33,7 +35,11 @@ export default function ExportButton({
 
   return (
     <div className={cx("flex flex-col gap-1.5 sm:items-end", block ? "w-full sm:w-auto" : "items-start")}>
-      <Button variant="secondary" onClick={open} className={cx(block && "w-full sm:w-auto")}>
+      <Button
+        variant={primary ? "primary" : "secondary"}
+        onClick={open}
+        className={cx(block && "w-full sm:w-auto", primary && "font-bold!")}
+      >
         Eksport szkicu
       </Button>
       {blocked && (

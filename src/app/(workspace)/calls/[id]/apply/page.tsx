@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import ApplicationFlow from "@/components/application/ApplicationFlow";
+import ExportButton from "@/components/application/ExportButton";
 import RetryAlert from "@/components/application/RetryAlert";
 import { ButtonLink } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -12,7 +13,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import { readStoredDraft } from "@/hooks/useApplicationDraft";
 import { useMe } from "@/hooks/useMe";
-import { definitionFor, extractCallNumbers } from "@/lib/application/match";
+import { callNumberFor, definitionFor } from "@/lib/application/match";
 import type { PrefillContext } from "@/lib/application/prefill";
 import { applicationDefinitions, genericDefinition } from "@/lib/mocks/applications";
 
@@ -33,8 +34,8 @@ function ApplyContent() {
 
   const call = calls.data && calls.data.status !== "closed" ? calls.data : undefined;
   const userId = me.data?.id;
-  const failed = !call && (calls.isError || calls.failureCount > 0);
-  const stored = useMemo(() => (failed && userId ? readStoredDraft(userId, id).draft : null), [failed, userId, id]);
+  const unavailable = !call && (calls.isSuccess || calls.isError || calls.failureCount > 0);
+  const stored = useMemo(() => (unavailable && userId ? readStoredDraft(userId, id).draft : null), [unavailable, userId, id]);
 
   const definition = useMemo(() => {
     if (call) return definitionFor(call);
@@ -48,9 +49,7 @@ function ApplyContent() {
         : (stored?.call ?? null),
     [call, stored],
   );
-  const callNumber = call
-    ? (definition?.callNumber ?? extractCallNumbers([call.measure, call.title].filter(Boolean).join(" "))[0] ?? null)
-    : (definition?.callNumber ?? null);
+  const callNumber = call && definition ? callNumberFor(call, definition) : (definition?.callNumber ?? null);
 
   const profileFailed = [company, preferences].filter((q) => q.isError || q.failureCount > 0);
   const settled = [company, preferences].every((q) => !q.isPending || q.failureCount > 0);
@@ -59,6 +58,30 @@ function ApplyContent() {
     () => (settled ? { company: company.data ?? null, preferences: preferences.data ?? null, email } : null),
     [settled, company.data, preferences.data, email],
   );
+
+  if (calls.isSuccess && !call && stored && definition) {
+    return (
+      <>
+        <PageHeader
+          title={`Wniosek: ${stored.call.title}`}
+          description={`${stored.call.institution} · szkic zapisany w tej przeglądarce`}
+        />
+        <EmptyState
+          icon="info"
+          title={calls.data ? "Nabór jest zamknięty" : "Nie ma już tego naboru"}
+          description="Szkicu nie można już edytować. Wyeksportuj go, żeby zachować treść odpowiedzi."
+          action={
+            <div className="flex flex-col items-center gap-3 sm:flex-row">
+              <ExportButton definition={definition} draft={stored} primary />
+              <ButtonLink href="/calls" variant="secondary">
+                Lista naborów
+              </ButtonLink>
+            </div>
+          }
+        />
+      </>
+    );
+  }
 
   if (calls.isSuccess && !call) {
     return (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationDefinition } from "@/lib/schemas/application";
 import { plural } from "./plural";
-import { firstIncompleteStep, missingFields, overallProgress, sectionNote, summaryNote } from "./progress";
+import { canSubmit, firstIncompleteStep, missingFields, overallProgress, sectionNote, summaryNote } from "./progress";
 
 const def: ApplicationDefinition = {
   id: "t",
@@ -109,6 +109,16 @@ describe("summaryNote", () => {
 
   it("wymagane załączniki nie są brakiem", () => {
     expect(summaryNote(def, all)).toEqual({ tone: "done", text: "gotowe do przeniesienia" });
+  });
+});
+
+describe("canSubmit", () => {
+  const all = { ...complete, a: "1", b: "1", c: "1", d: "1" };
+
+  it("wymaga statusu gotowego i braku braków", () => {
+    expect(canSubmit(def, { status: "ready", answers: all })).toBe(true);
+    expect(canSubmit(def, { status: "in_progress", answers: all })).toBe(false);
+    expect(canSubmit(def, { status: "ready", answers: complete })).toBe(false);
   });
 });
 

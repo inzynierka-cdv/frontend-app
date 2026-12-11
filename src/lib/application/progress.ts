@@ -1,4 +1,4 @@
-import type { ApplicationDefinition, ApplicationField, Section } from "@/lib/schemas/application";
+import type { ApplicationDefinition, ApplicationDraft, ApplicationField, Section } from "@/lib/schemas/application";
 import { measure } from "./count";
 import { plural } from "./plural";
 import { fieldError } from "./validate";
@@ -51,6 +51,10 @@ export function missingFields(def: ApplicationDefinition, answers: Record<string
 export function summaryNote(def: ApplicationDefinition, answers: Record<string, string>): StepNote {
   if (missingFields(def, answers).length === 0) return { tone: "done", text: "gotowe do przeniesienia" };
   return { tone: "todo", text: def.attachments.length ? "braki, załączniki, eksport" : "braki, eksport" };
+}
+
+export function canSubmit(def: ApplicationDefinition, draft: Pick<ApplicationDraft, "status" | "answers">): boolean {
+  return draft.status === "ready" && missingFields(def, draft.answers).length === 0;
 }
 
 export function firstIncompleteStep(def: ApplicationDefinition, answers: Record<string, string>): string {

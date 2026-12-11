@@ -1,6 +1,7 @@
 import type { CompanyProfile } from "@/api/clients/companies";
 import { estimateSize } from "@/lib/companySize";
 import { legalFormLabels, sizeLabels } from "@/lib/labels";
+import { sizeCategorySchema, type SizeCategory } from "@/lib/schemas/company";
 import type { ApplicationDefinition, ApplicationDraft, PrefillSource } from "@/lib/schemas/application";
 import type { Preferences } from "@/lib/schemas/preferences";
 
@@ -37,7 +38,7 @@ function companyValue(source: PrefillSource, company: CompanyProfile): string | 
     case "company.startedOn":
       return nonEmpty(company.startedOn);
     case "company.size":
-      return sizeLabels[estimateSize(company.employees, company.turnoverEur, company.balanceSheetEur)];
+      return sizeLabels[companySize(company)];
     default:
       return null;
   }
@@ -108,4 +109,9 @@ export function sourceLabel(source: PrefillSource): string {
 
 export function restoreLabel(source: PrefillSource): string {
   return `Przywróć z ${origin(source)}`;
+}
+
+export function companySize(company: CompanyProfile): SizeCategory {
+  const known = sizeCategorySchema.safeParse(company.sizeCategory);
+  return known.success ? known.data : estimateSize(company.employees, company.turnoverEur, company.balanceSheetEur);
 }

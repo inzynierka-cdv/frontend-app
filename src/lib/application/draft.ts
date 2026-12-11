@@ -32,7 +32,13 @@ export function reconcileDraft(draft: ApplicationDraft, def: ApplicationDefiniti
     definitionId: def.id,
     answers: pick(draft.answers, fields),
     prefilled: pick(draft.prefilled, fields),
+    status: "in_progress",
   };
+}
+
+export function refreshCall(draft: ApplicationDraft, call: ApplicationDraft["call"]): ApplicationDraft {
+  const same = (Object.keys(call) as (keyof ApplicationDraft["call"])[]).every((key) => draft.call[key] === call[key]);
+  return same ? draft : { ...draft, call };
 }
 
 export function setAnswer(draft: ApplicationDraft, fieldId: string, value: string, now: Date): ApplicationDraft {

@@ -16,10 +16,17 @@ describe("eligibilityWarnings", () => {
   });
 
   it("duża firma przy naborze dla MŚP", () => {
-    const large = { ...company, employees: 400, turnoverEur: 90_000_000, balanceSheetEur: 80_000_000 };
+    const large = { ...company, employees: 400, turnoverEur: 90_000_000, balanceSheetEur: 80_000_000, sizeCategory: "" };
     const warnings = eligibilityWarnings(definition, { ...ctx, company: large });
     expect(warnings).toEqual([expect.objectContaining({ id: "size", tone: "danger", title: "Nabór jest tylko dla MŚP" })]);
     expect(ids(withEligibility({ smeOnly: false }), { ...ctx, company: large })).toEqual([]);
+  });
+
+  it("wielkość firmy z kategorii profilu ma pierwszeństwo przed liczbami", () => {
+    const linked = { ...company, sizeCategory: "LARGE" };
+    expect(ids(definition, { ...ctx, company: linked })).toEqual(["size"]);
+    const bigNumbersButSme = { ...company, employees: 400, turnoverEur: 90_000_000, balanceSheetEur: 80_000_000, sizeCategory: "MEDIUM" };
+    expect(ids(definition, { ...ctx, company: bigNumbersButSme })).toEqual([]);
   });
 
   it("projekt poza województwami naboru", () => {

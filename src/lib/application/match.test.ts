@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { definitionFor, extractCallNumbers, isGeneric, submissionFor } from "./match";
+import { callNumberFor, definitionFor, extractCallNumbers, isGeneric, submissionFor } from "./match";
 
 const call = (title: string, extra: Partial<{ institution: string; measure: string | null; description: string | null }> = {}) => ({
   title,
@@ -41,9 +41,28 @@ describe("definitionFor", () => {
     expect(definitionFor(call("Ścieżka SMART", { measure: "FEPZ.01.06-IZ.00-001/25" })).id).toBe("fepz-cyfryzacja");
   });
 
+  it("nabór z innym jawnym numerem nie pasuje po tytule", () => {
+    expect(isGeneric(definitionFor(call("Ścieżka SMART – projekty B+R", { measure: "FENG.01.01-IP.02-004/26" })))).toBe(true);
+    expect(isGeneric(definitionFor(call("Ścieżka SMART FENG.01.01-IP.02-004/26")))).toBe(true);
+  });
+
   it("nieznany nabór dostaje szablon ogólny", () => {
     const def = definitionFor(call("Bon na innowacje"));
     expect(isGeneric(def)).toBe(true);
+  });
+});
+
+describe("callNumberFor", () => {
+  it("bierze numer z naboru, a nie z wzoru", () => {
+    const fepz = call("Cyfryzacja", { measure: "fepz.01.06-iz.00-001/25" });
+    expect(callNumberFor(fepz, definitionFor(fepz))).toBe("FEPZ.01.06-IZ.00-001/25");
+  });
+
+  it("numer z wzoru tylko, gdy nabór nie ma własnego", () => {
+    const smart = call("Ścieżka SMART – projekty B+R");
+    expect(callNumberFor(smart, definitionFor(smart))).toBe("FENG.01.01-IP.02-003/26");
+    const other = call("Bon na innowacje");
+    expect(callNumberFor(other, definitionFor(other))).toBeNull();
   });
 });
 

@@ -1,9 +1,8 @@
-import { estimateSize } from "@/lib/companySize";
 import type { ApplicationDefinition } from "@/lib/schemas/application";
 import type { Preferences } from "@/lib/schemas/preferences";
 import { groupDigits } from "./count";
 import { formatDeadlineDate } from "./deadline";
-import type { PrefillContext } from "./prefill";
+import { companySize, type PrefillContext } from "./prefill";
 
 export type EligibilityWarning = {
   id: "size" | "region" | "incentive" | "exclusion" | "deMinimis" | "founded";
@@ -24,7 +23,7 @@ export function eligibilityWarnings(def: ApplicationDefinition, ctx: PrefillCont
   const rules = def.eligibility;
   const warnings: EligibilityWarning[] = [];
 
-  if (rules.smeOnly && company && estimateSize(company.employees, company.turnoverEur, company.balanceSheetEur) === "LARGE") {
+  if (rules.smeOnly && company && companySize(company) === "LARGE") {
     warnings.push({
       id: "size",
       tone: "danger",

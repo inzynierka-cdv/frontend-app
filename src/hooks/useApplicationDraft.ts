@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { create } from "zustand";
 import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/application";
 import {
   markReady as markDraftReady,
   newDraft,
   reconcileDraft,
+  refreshCall,
   setAnswer as setDraftAnswer,
 } from "@/lib/application/draft";
 import { applyPrefill, restorePrefill, type PrefillContext } from "@/lib/application/prefill";
@@ -60,7 +61,9 @@ export function useApplicationDraft({
     const current = useDraftStore.getState().entries[key]?.draft;
     if (current && current.definitionId === definition.id) return;
     const stored = current ? { draft: current, corrupt: false } : readStoredDraft(userId, callId);
-    const base = stored.draft ? reconcileDraft(stored.draft, definition) : newDraft(callId, definition, call, new Date());
+    const base = stored.draft
+      ? refreshCall(reconcileDraft(stored.draft, definition), call)
+      : newDraft(callId, definition, call, new Date());
     const initial = prefill ? applyPrefill(definition, base, prefill) : base;
     put(key, { draft: initial, corrupt: stored.corrupt });
   }, [ready, key, userId, callId, definition, call, prefill, put]);
@@ -73,7 +76,19 @@ export function useApplicationDraft({
 
   useEffect(() => {
     if (!draft) return;
-    const save = () => put(key, { saveState: saveDraft(window.localStorage, userId, draft) ? "saved" : "error" });
+    const next = refreshCall(draft, call);
+    if (next !== draft) put(key, { draft: next });
+  }, [draft, call, key, put]);
+
+  const pending = useRef<ApplicationDraft | null>(null);
+
+  useEffect(() => {
+    if (!draft) return;
+    pending.current = draft;
+    const save = () => {
+      pending.current = null;
+      put(key, { saveState: saveDraft(window.localStorage, userId, draft) ? "saved" : "error" });
+    };
     const timer = window.setTimeout(save, SAVE_DELAY);
     const onHide = () => {
       if (document.visibilityState === "hidden") save();
@@ -84,6 +99,15 @@ export function useApplicationDraft({
       document.removeEventListener("visibilitychange", onHide);
     };
   }, [draft, key, userId, put]);
+
+  useEffect(
+    () => () => {
+      const unsaved = pending.current;
+      pending.current = null;
+      if (unsaved) saveDraft(window.localStorage, userId, unsaved);
+    },
+    [key, userId],
+  );
 
   const update = useCallback(
     (change: (current: ApplicationDraft) => ApplicationDraft) => {
