@@ -9,6 +9,7 @@ import MatchReasons, { MatchScore } from "@/components/calls/MatchReasons";
 import PageText from "@/components/calls/PageText";
 import PkdList from "@/components/calls/PkdList";
 import { ShortlistStar } from "@/components/calls/ShortlistActions";
+import AiMark, { aiKind } from "@/components/calls/AiMark";
 import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
 import Alert from "@/components/ui/Alert";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
@@ -19,7 +20,7 @@ import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import { activityProfileLabels, supportFormLabels, themeLabels } from "@/lib/labels";
-import type { CallDetail, CallStatus } from "@/lib/schemas/call";
+import type { AiKind, CallDetail, CallStatus } from "@/lib/schemas/call";
 import type { ActivityProfile } from "@/lib/schemas/company";
 import type { Theme } from "@/lib/schemas/preferences";
 
@@ -63,20 +64,21 @@ function smeLabel(value: boolean | null): string {
   return "nie podano";
 }
 
-function Facts({ items }: { items: { term: string; value: ReactNode }[] }) {
+function Facts({ items }: { items: { term: string; value: ReactNode; ai?: AiKind }[] }) {
   return (
     <dl className="grid gap-x-8 gap-y-4 px-4 pt-4 pb-6 sm:grid-cols-2 sm:px-6">
       {items.map((item) => (
         <div key={item.term} className="min-w-0">
           <dt className="text-[13px] text-ink-subtle">{item.term}</dt>
-          <dd className="mt-0.5 text-sm font-medium break-words text-ink tabular-nums">{item.value}</dd>
+          <dd className="mt-0.5 text-sm font-medium break-words text-ink tabular-nums">
+            {item.value}
+            <AiMark kind={item.ai} />
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
-
-const GUESSED = " (szacunkowo, z opisu naboru)";
 
 function CallFacts({ call }: { call: CallDetail }) {
   const programme = [call.program, call.measure].filter(Boolean).join(", ");
@@ -86,32 +88,30 @@ function CallFacts({ call }: { call: CallDetail }) {
       <CardHeader title="Najważniejsze informacje" />
       <Facts
         items={[
-          { term: "Kwota na firmę", value: formatAmount(call) },
-          { term: "Budżet naboru (wszystkie projekty)", value: formatBudget(call.budgetPln) },
-          { term: "Forma wsparcia", value: supportFormLabels[call.supportForm] },
-          { term: "Instytucja", value: call.institution || "nie podano" },
+          { term: "Kwota na firmę", value: formatAmount(call), ai: aiKind(call, "amount") },
+          {
+            term: "Budżet naboru (wszystkie projekty)",
+            value: formatBudget(call.budgetPln),
+            ai: aiKind(call, "budgetPln"),
+          },
+          { term: "Forma wsparcia", value: supportFormLabels[call.supportForm], ai: aiKind(call, "supportForm") },
+          { term: "Instytucja", value: call.institution || "nie podano", ai: aiKind(call, "institution") },
           { term: "Nabór od", value: dateLabel(call.opensAt, call.approximateDeadline) },
           { term: "Nabór do", value: dateLabel(call.closesAt, call.approximateDeadline) },
-          { term: "Region", value: regionLabel(call.regions) },
+          { term: "Region", value: regionLabel(call.regions), ai: aiKind(call, "regions") },
           { term: "Program / działanie", value: programme || "nie podano" },
           { term: "Dla MŚP", value: smeLabel(call.forSme) },
           {
             term: "Dla kogo",
             value: call.groups.length ? call.groups.map((g) => groupLabels[g] ?? g).join(", ") : "nie podano",
+            ai: aiKind(call, "groups"),
           },
           {
             term: "Profil działalności",
-            value: profiles.length ? `${profiles.join(", ")}${GUESSED}` : "dowolny",
+            value: profiles.length ? profiles.join(", ") : "dowolny",
+            ai: profiles.length ? aiKind(call, "activityProfiles") : undefined,
           },
-          {
-            term: "Branże (PKD)",
-            value: (
-              <>
-                <PkdList codes={call.pkd} />
-                {call.pkd && call.pkdConfidence === "inferred" && GUESSED}
-              </>
-            ),
-          },
+          { term: "Branże (PKD)", value: <PkdList codes={call.pkd} />, ai: aiKind(call, "pkd") },
           {
             term: "Źródła danych",
             value: call.sources.length ? call.sources.map((s) => sourceLabels[s] ?? s).join(", ") : "nie podano",
@@ -165,10 +165,11 @@ function Description({ call }: { call: CallDetail }) {
       <CardHeader title="O naborze" />
       <div className="flex flex-col gap-4 px-4 pt-4 pb-6 sm:px-6">
         {themes.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {themes.map((theme) => (
               <Badge key={theme}>{theme}</Badge>
             ))}
+            <AiMark kind={aiKind(call, "themes")} />
           </div>
         )}
         {call.description && (
@@ -239,7 +240,10 @@ export default function CallDetailPage() {
             <Badge tone={statusLabels[call.status].tone} dot>
               {statusLabels[call.status].label}
             </Badge>
-            <Badge>{supportFormLabels[call.supportForm]}</Badge>
+            <span className="inline-flex items-center">
+              <Badge>{supportFormLabels[call.supportForm]}</Badge>
+              <AiMark kind={aiKind(call, "supportForm")} />
+            </span>
             <ShortlistStar callId={call.id} />
             {call.url && (
               <a

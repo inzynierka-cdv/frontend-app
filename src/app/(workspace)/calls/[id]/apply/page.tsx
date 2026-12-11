@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
+import AiMark, { aiKind } from "@/components/calls/AiMark";
 import Button, { ButtonLink } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PageHeader from "@/components/ui/PageHeader";
@@ -100,7 +101,10 @@ function ApplyContent() {
           </ol>
 
           <section className="rounded-panel border border-line bg-canvas px-5 py-6 sm:px-8">
-            <p className="text-sm text-ink-muted">{call.institution || "Instytucja niepodana"}</p>
+            <p className="text-sm text-ink-muted">
+              {call.institution || "Instytucja niepodana"}
+              {call.institution && <AiMark kind={aiKind(call, "institution")} />}
+            </p>
             <h2 className="mt-2 font-serif text-3xl leading-tight font-medium text-balance">{call.title}</h2>
             <h3 className="mt-8 font-serif text-2xl font-medium">{current.title}</h3>
             <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-ink-muted">{current.text}</p>
