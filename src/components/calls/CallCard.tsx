@@ -9,6 +9,7 @@ import ShortlistActions, { ShortlistStar } from "@/components/calls/ShortlistAct
 import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
 import PkdList from "@/components/calls/PkdList";
 import MatchReasons, { MatchScore } from "@/components/calls/MatchReasons";
+import AiMark, { aiKind } from "@/components/calls/AiMark";
 
 export function callHref(id: string): string {
   return `/calls/${encodeURIComponent(id)}`;
@@ -16,11 +17,11 @@ export function callHref(id: string): string {
 
 export default function CallCard({ call }: { call: Call }) {
   const details = [
-    { term: "Kwota na firmę", value: formatAmount(call) },
-    { term: "Budżet naboru", value: formatBudget(call.budgetPln) },
+    { term: "Kwota na firmę", value: formatAmount(call), ai: aiKind(call, "amount") },
+    { term: "Budżet naboru", value: formatBudget(call.budgetPln), ai: aiKind(call, "budgetPln") },
     { term: "Termin", value: call.deadline ? formatDeadline(call.deadline) : "termin nieokreślony" },
-    { term: "Region", value: regionLabel(call.regions) },
-    { term: "Branże (PKD)", value: <PkdList codes={call.pkd} /> },
+    { term: "Region", value: regionLabel(call.regions), ai: aiKind(call, "regions") },
+    { term: "Branże (PKD)", value: <PkdList codes={call.pkd} />, ai: aiKind(call, "pkd") },
   ];
 
   return (
@@ -30,7 +31,10 @@ export default function CallCard({ call }: { call: Call }) {
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 pt-1">
             <EligibilityBadge value={call.eligibility} />
             <MatchScore score={call.score} />
-            <Badge>{supportFormLabels[call.supportForm]}</Badge>
+            <span className="inline-flex items-center">
+              <Badge>{supportFormLabels[call.supportForm]}</Badge>
+              <AiMark kind={aiKind(call, "supportForm")} />
+            </span>
           </div>
           <div className="-mr-1.5">
             <ShortlistStar callId={call.id} />
@@ -41,13 +45,19 @@ export default function CallCard({ call }: { call: Call }) {
             {call.title}
           </Link>
         </h2>
-        <p className="mt-1 pb-5 text-sm break-words text-ink-muted">{call.institution}</p>
+        <p className="mt-1 pb-5 text-sm break-words text-ink-muted">
+          {call.institution}
+          {call.institution && <AiMark kind={aiKind(call, "institution")} />}
+        </p>
         <MatchReasons reasons={call.reasons} />
         <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line-soft pt-4">
           {details.map((d) => (
             <div key={d.term} className="min-w-0">
               <dt className="text-[13px] text-ink-subtle">{d.term}</dt>
-              <dd className="mt-0.5 text-sm font-medium break-words text-ink tabular-nums">{d.value}</dd>
+              <dd className="mt-0.5 text-sm font-medium break-words text-ink tabular-nums">
+                {d.value}
+                <AiMark kind={d.ai} />
+              </dd>
             </div>
           ))}
         </dl>
