@@ -19,6 +19,21 @@ export const matchReasonSchema = z.object({
   message: z.string(),
 });
 
+// Fields whose value AI extracted from the call's text; "amount" covers amountMin, amountMax and currency
+export const aiFieldSchema = z.enum([
+  "institution",
+  "supportForm",
+  "budgetPln",
+  "amount",
+  "regions",
+  "pkd",
+  "activityProfiles",
+  "themes",
+  "groups",
+]);
+// "llm": read from the text, "inferred": guessed from the description because the call does not say
+export const aiKindSchema = z.enum(["llm", "inferred"]);
+
 export const callSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -38,6 +53,8 @@ export const callSchema = z.object({
   // 0-100 fit to the company profile; null when the user has no profile and the list is not personalised
   score: z.number().nullable().optional(),
   reasons: z.array(matchReasonSchema).optional(),
+  // Only the fields AI extracted; a field missing here came from the source itself
+  aiFields: z.partialRecord(aiFieldSchema, aiKindSchema).optional(),
 });
 
 // One page of GET /calls: the list is matched and sorted as a whole in the backend, then cut into pages
@@ -81,6 +98,8 @@ export type CallStatus = z.infer<typeof callStatusSchema>;
 export type MatchReason = z.infer<typeof matchReasonSchema>;
 export type SupportForm = z.infer<typeof supportFormSchema>;
 export type Eligibility = z.infer<typeof eligibilitySchema>;
+export type AiField = z.infer<typeof aiFieldSchema>;
+export type AiKind = z.infer<typeof aiKindSchema>;
 
 export type CallFilters = {
   q: string;

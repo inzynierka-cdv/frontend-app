@@ -37,3 +37,21 @@ test("przycisk wniosku prowadzi do ścieżki dokumentów", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Wniosek" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Dalej" })).toBeVisible();
 });
+
+test("gwiazdka przy wartości z AI pokazuje tooltip", async ({ page }) => {
+  const mark = page.getByTestId("ai-mark").first();
+  test.skip((await mark.count()) === 0, "Żaden nabór na pierwszej stronie nie ma wartości z AI");
+
+  const tooltip = page.getByRole("tooltip", { name: /AI/ }).filter({ visible: true });
+  await mark.hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText(/(wyodrębniła|oszacowała) AI/);
+  await expect(mark).toHaveAccessibleDescription(/AI/);
+
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+
+  await page.mouse.move(0, 0);
+  await mark.focus();
+  await expect(tooltip).toBeVisible();
+});
