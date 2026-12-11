@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { createDemoState, handleDemo, type DemoState } from "../src/lib/mocks/demo/handler";
 
-export type DemoBackend = { state: DemoState; down: boolean };
+export type DemoBackend = { state: DemoState; down: boolean; failing: Set<string> };
 
 const cors = {
   "Access-Control-Allow-Origin": "http://localhost:3000",
@@ -14,7 +14,7 @@ export async function mockBackend(
   page: Page,
   options: { loggedIn?: boolean; company?: boolean; preferences?: boolean } = {},
 ): Promise<DemoBackend> {
-  const backend: DemoBackend = { state: createDemoState(), down: false };
+  const backend: DemoBackend = { state: createDemoState(), down: false, failing: new Set() };
   if (options.loggedIn ?? true) backend.state.session = "demo@example.com";
   if (options.company === false) backend.state.company = null;
   if (options.preferences === false) backend.state.preferences = null;
@@ -25,7 +25,7 @@ export async function mockBackend(
 
     const url = new URL(request.url());
     const path = url.pathname.split("/").filter(Boolean);
-    if (backend.down && path[0] !== "users") {
+    if ((backend.down && path[0] !== "users") || backend.failing.has(path[0])) {
       return route.fulfill({ status: 503, headers: cors, json: { detail: "Service Unavailable" } });
     }
 

@@ -5,13 +5,16 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
 import ApplicationFlow from "@/components/application/ApplicationFlow";
+import RetryAlert from "@/components/application/RetryAlert";
 import { ButtonLink } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
+import { readStoredDraft } from "@/hooks/useApplicationDraft";
 import { useMe } from "@/hooks/useMe";
 import { definitionFor, extractCallNumbers } from "@/lib/application/match";
 import type { PrefillContext } from "@/lib/application/prefill";
+import { applicationDefinitions, genericDefinition } from "@/lib/mocks/applications";
 
 export default function ApplyPage() {
   return (
@@ -29,19 +32,28 @@ function ApplyContent() {
   const preferences = useQuery({ queryKey: queryKeys.preferences.all, queryFn: () => api.preferences.get(), retry: 1 });
 
   const call = calls.data && calls.data.status !== "closed" ? calls.data : undefined;
-  const definition = useMemo(() => (call ? definitionFor(call) : null), [call]);
+  const userId = me.data?.id;
+  const failed = !call && (calls.isError || calls.failureCount > 0);
+  const stored = useMemo(() => (failed && userId ? readStoredDraft(userId, id).draft : null), [failed, userId, id]);
+
+  const definition = useMemo(() => {
+    if (call) return definitionFor(call);
+    if (stored) return applicationDefinitions.find((d) => d.id === stored.definitionId) ?? genericDefinition;
+    return null;
+  }, [call, stored]);
   const snapshot = useMemo(
     () =>
       call
         ? { title: call.title, institution: call.institution, deadline: call.closesAt ?? call.deadline, url: call.url }
-        : null,
-    [call],
+        : (stored?.call ?? null),
+    [call, stored],
   );
   const callNumber = call
     ? (definition?.callNumber ?? extractCallNumbers([call.measure, call.title].filter(Boolean).join(" "))[0] ?? null)
-    : null;
+    : (definition?.callNumber ?? null);
 
-  const settled = !company.isPending && !preferences.isPending;
+  const profileFailed = [company, preferences].filter((q) => q.isError || q.failureCount > 0);
+  const settled = [company, preferences].every((q) => !q.isPending || q.failureCount > 0);
   const email = me.data?.email ?? null;
   const prefill = useMemo<PrefillContext | null>(
     () => (settled ? { company: company.data ?? null, preferences: preferences.data ?? null, email } : null),
@@ -66,7 +78,40 @@ function ApplyContent() {
     );
   }
 
-  if (!call || !definition || !snapshot || !me.data) {
+  const profileNotice =
+    call && profileFailed.length > 0 ? (
+      <RetryAlert
+        tone="info"
+        retrying={profileFailed.some((q) => q.isFetching)}
+        onRetry={() => profileFailed.forEach((q) => q.refetch())}
+      >
+        Nie udało się wczytać{" "}
+        {profileFailed.length === 2
+          ? "profilu firmy ani preferencji"
+          : profileFailed[0] === company
+            ? "profilu firmy"
+            : "preferencji"}{" "}
+        – pola nie zostały wypełnione automatycznie
+      </RetryAlert>
+    ) : null;
+  const offlineNotice = !call ? (
+    <RetryAlert tone="warning" retrying={calls.isFetching} onRetry={() => calls.refetch()}>
+      Nie udało się połączyć z serwerem. Pokazujemy szkic zapisany w przeglądarce – dane naboru mogą być nieaktualne
+    </RetryAlert>
+  ) : null;
+
+  if (calls.isError && !stored) {
+    return (
+      <>
+        <PageHeader title="Wniosek" />
+        <RetryAlert tone="danger" title="Nie udało się wczytać naboru" retrying={calls.isFetching} onRetry={() => calls.refetch()}>
+          Formularz pokażemy, gdy połączenie z serwerem wróci.
+        </RetryAlert>
+      </>
+    );
+  }
+
+  if (!definition || !snapshot || !me.data) {
     return (
       <>
         <PageHeader title="Wniosek" />
@@ -83,6 +128,7 @@ function ApplyContent() {
       callNumber={callNumber}
       definition={definition}
       prefill={prefill}
+      notices={offlineNotice ?? profileNotice}
     />
   );
 }

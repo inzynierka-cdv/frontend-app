@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Alert from "@/components/ui/Alert";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import { useApplicationDraft, type SaveState } from "@/hooks/useApplicationDraft";
 import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/application";
 import { eligibilityWarnings } from "@/lib/application/eligibility";
 import { prefillState, type PrefillContext } from "@/lib/application/prefill";
+import { genericDefinition } from "@/lib/mocks/applications";
 import {
   ATTACHMENTS_STEP,
   SUBMIT_STEP,
@@ -44,7 +46,7 @@ export default function ApplicationFlow({
   prefill: PrefillContext | null;
   notices?: ReactNode;
 }) {
-  const { draft, saveState, setAnswer, restore, toggleAttachment, markReady } = useApplicationDraft({ userId, callId, definition, call, prefill });
+  const { draft, corrupt, saveState, setAnswer, restore, toggleAttachment, markReady } = useApplicationDraft({ userId, callId, definition, call, prefill });
 
   const description = [call.institution, callNumber && `nabór ${callNumber}`, "szkic, nic stąd nie trafia do instytucji"]
     .filter(Boolean)
@@ -67,6 +69,7 @@ export default function ApplicationFlow({
       definition={definition}
       prefill={prefill}
       notices={notices}
+      corrupt={corrupt}
       saveState={saveState}
       setAnswer={setAnswer}
       restore={restore}
@@ -83,6 +86,7 @@ function FlowContent({
   definition,
   prefill,
   notices,
+  corrupt,
   saveState,
   setAnswer,
   restore,
@@ -95,6 +99,7 @@ function FlowContent({
   definition: ApplicationDefinition;
   prefill: PrefillContext | null;
   notices?: ReactNode;
+  corrupt: boolean;
   saveState: SaveState;
   setAnswer: (fieldId: string, value: string) => void;
   restore: (fieldId: string) => void;
@@ -157,6 +162,20 @@ function FlowContent({
         <StepList steps={steps} current={current} href={href} />
         <div className="flex min-w-0 flex-col gap-5">
           {notices}
+          {corrupt && (
+            <Alert tone="warning" title="Zapisanego szkicu nie dało się odczytać">
+              Szkic zaczyna się od nowa.
+            </Alert>
+          )}
+          {definition.id === genericDefinition.id && (
+            <Alert tone="info" title="Ten nabór nie ma jeszcze własnego wzoru w Grantoo.">
+              Pokazujemy części wspólne dla większości wniosków. Limity i załączniki sprawdź w{" "}
+              <a href={call.url} target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-4 transition-colors hover:text-accent-hover">
+                regulaminie
+              </a>
+              .
+            </Alert>
+          )}
           <EligibilityAlerts warnings={warnings} />
           {showSubmit ? (
             <SubmitScreen definition={definition} draft={draft} onEdit={() => go(SUMMARY_STEP)} />

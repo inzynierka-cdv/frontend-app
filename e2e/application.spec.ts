@@ -276,6 +276,146 @@ test.describe("kroki końcowe", () => {
   });
 });
 
+test.describe("gdy coś nie działa", () => {
+  const offline = "Nie udało się połączyć z serwerem. Pokazujemy szkic zapisany w przeglądarce – dane naboru mogą być nieaktualne";
+
+  test("503 z zapisanym szkicem pokazuje szkic z ostrzeżeniem", async ({ page }) => {
+    const backend = await mockBackend(page);
+    await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
+    await page.getByLabel("Tytuł projektu").fill("Szkic bez serwera");
+    await expect(page.getByText(/Zapisano w przeglądarce/)).toBeVisible();
+
+    backend.down = true;
+    await page.reload();
+    await expect(page.getByText(offline)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
+    await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Szkic bez serwera");
+    await page.getByLabel("Tytuł projektu").fill("Poprawiony bez serwera");
+    await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeEnabled({ timeout: 15_000 });
+
+    backend.down = false;
+    await page.getByRole("button", { name: "Spróbuj ponownie" }).click();
+    await expect(page.getByText(offline)).toHaveCount(0);
+    await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Poprawiony bez serwera");
+
+    backend.down = true;
+    await page.reload();
+    await expect(page.getByText(offline)).toBeVisible();
+    await expect(page.getByLabel("Tytuł projektu")).toHaveValue("Poprawiony bez serwera");
+  });
+
+  test("503 bez szkicu pokazuje błąd", async ({ page }) => {
+    const backend = await mockBackend(page);
+    backend.down = true;
+    await page.goto("/calls/demo-smart/apply");
+    await expect(page.getByRole("alert").filter({ hasText: "Nie udało się wczytać naboru" })).toBeVisible({ timeout: 15_000 });
+    await expect(steps(page)).toHaveCount(0);
+
+    backend.down = false;
+    await page.getByRole("button", { name: "Spróbuj ponownie" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
+    await expect(steps(page)).toBeVisible();
+  });
+
+  test("nabór bez definicji dostaje szablon ogólny", async ({ page }) => {
+    await mockBackend(page);
+    const call = demoCalls.find((c) => c.id === "demo-eurogranty")!;
+    await page.goto("/calls/demo-eurogranty/apply");
+    await expect(page.getByText("Ten nabór nie ma jeszcze własnego wzoru w Grantoo.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "regulaminie" })).toHaveAttribute("href", call.url!);
+
+    await openSmart(page);
+    await expect(page.getByText("Ten nabór nie ma jeszcze własnego wzoru w Grantoo.")).toHaveCount(0);
+  });
+
+  test("profil firmy nie wczytał się, a ponowna próba dopełnia pola", async ({ page }) => {
+    const backend = await mockBackend(page);
+    backend.failing.add("companies");
+    await page.goto("/calls/demo-smart/apply?krok=wnioskodawca");
+    const notice = page.getByText("Nie udało się wczytać profilu firmy – pola nie zostały wypełnione automatycznie");
+    await expect(page.getByLabel("Nazwa wnioskodawcy")).toHaveValue("", { timeout: 2_500 });
+    await expect(notice).toBeVisible({ timeout: 2_500 });
+    await page.getByLabel("NIP").fill("1234567890");
+
+    await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeEnabled({ timeout: 15_000 });
+    backend.failing.delete("companies");
+    await page.getByRole("button", { name: "Spróbuj ponownie" }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByLabel("Nazwa wnioskodawcy")).toHaveValue("Przykładowa Sp. z o.o.");
+    await expect(page.getByLabel("NIP")).toHaveValue("1234567890");
+  });
+
+  test("profil firmy, który się nie wczytuje, nie blokuje formularza", async ({ page }) => {
+    const backend = await mockBackend(page);
+    backend.failing.add("companies");
+    await page.goto("/calls");
+    const card = page.getByTestId("call-card").filter({ hasText: smartTitle });
+    await card.getByRole("link", { name: "Złóż wniosek" }).click();
+    await expect(page.getByText(/Nie udało się wczytać profilu firmy/)).toBeVisible({ timeout: 2_500 });
+    await expect(page.getByRole("heading", { level: 2, name: "Wnioskodawca" })).toBeVisible({ timeout: 2_500 });
+  });
+
+  test("uszkodzony szkic zaczyna się od nowa z informacją", async ({ page }) => {
+    await mockBackend(page);
+    await page.addInitScript((key) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, "{zepsuty");
+    }, draftKey("demo-user", "demo-smart"));
+    await page.goto("/calls/demo-smart/apply");
+    const notice = page.getByText("Zapisanego szkicu nie dało się odczytać");
+    await expect(notice).toBeVisible();
+    await expect(page.getByText(/Zapisano w przeglądarce/)).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: `Wniosek: ${smartTitle}` })).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  });
+});
+
+test.describe("telefon i ciemny motyw", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test.beforeEach(async ({ page }) => {
+    await mockBackend(page);
+  });
+
+  test("Dalej jest na pełną szerokość nad Wstecz", async ({ page }) => {
+    await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
+    const next = await page.getByRole("button", { name: /^Dalej:/ }).boundingBox();
+    const back = await page.getByRole("button", { name: "Wstecz" }).boundingBox();
+    expect(next && back).toBeTruthy();
+    expect(next!.y + next!.height).toBeLessThanOrEqual(back!.y);
+    expect(next!.width).toBeGreaterThan(300);
+    expect(Math.abs(next!.width - back!.width)).toBeLessThan(2);
+  });
+
+  test("lista kroków zwija się do Krok N z M", async ({ page }) => {
+    const total = definitionFor(demoCalls.find((c) => c.id === "demo-smart")!).sections.length + 2;
+    await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
+    await expect(steps(page).getByText(`Krok 2 z ${total}`)).toBeVisible();
+    await expect(step(page, "Załączniki")).toHaveCount(0);
+
+    await steps(page).getByText(`Krok 2 z ${total}`).click();
+    await step(page, "Załączniki").click();
+    await expect(page).toHaveURL(/krok=zalaczniki/);
+    await expect(steps(page).getByText(`Krok ${total - 1} z ${total}`)).toBeVisible();
+  });
+
+  test("ciemny motyw: formularz czytelny, główny przycisk ma kontrast", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+    await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByLabel("Tytuł projektu")).toBeVisible();
+    const colors = await page
+      .getByRole("button", { name: /^Dalej:/ })
+      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(colors[0]).not.toBe(colors[1]);
+    const field = await page
+      .getByLabel("Tytuł projektu")
+      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(field[0]).not.toBe(field[1]);
+  });
+});
+
 test("wylogowany trafia na logowanie", async ({ page }) => {
   await mockBackend(page, { loggedIn: false });
   await page.goto("/calls/demo-smart/apply");
