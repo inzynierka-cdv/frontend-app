@@ -17,12 +17,11 @@ export default function SubmitScreen({
 }) {
   const { system, url } = submissionFor(definition, draft.call);
   const generic = isGeneric(definition);
-  const ready = definition.attachments.filter((a) => draft.attachments[a.id]).length;
   const steps = [
     `Otwórz ${system} i zaloguj się.`,
     "Przenieś treść odpowiedzi – pomoże w tym wersja do druku z eksportu szkicu.",
     definition.attachments.length
-      ? `Dołącz załączniki: przygotowane ${ready} z ${definition.attachments.length}.`
+      ? "Dodaj załączniki z listy Do przygotowania."
       : "Ten nabór nie wymaga załączników na tym etapie.",
     draft.call.deadline
       ? `Wyślij wniosek przed ${formatDeadlineDate(draft.call.deadline)}.`

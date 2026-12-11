@@ -39,17 +39,6 @@ export function sectionNote(section: Section, answers: Record<string, string>): 
   return { tone: "missing", text: `brak ${missing.length} ${plural(missing.length, ["pola", "pól", "pól"])}` };
 }
 
-export function attachmentsNote(def: ApplicationDefinition, checked: Record<string, boolean>): StepNote {
-  if (def.attachments.length === 0) return { tone: "done", text: "brak na tym etapie" };
-  const done = def.attachments.filter((a) => checked[a.id]).length;
-  const all = done === def.attachments.length;
-  return { tone: all ? "done" : "todo", text: `${done} z ${def.attachments.length} przygotowanych` };
-}
-
-export function requiredAttachmentsReady(def: ApplicationDefinition, checked: Record<string, boolean>) {
-  return def.attachments.every((a) => !a.required || checked[a.id]);
-}
-
 export function missingFields(def: ApplicationDefinition, answers: Record<string, string>) {
   return def.sections.flatMap((section) =>
     section.fields.flatMap((field) => {
@@ -59,13 +48,11 @@ export function missingFields(def: ApplicationDefinition, answers: Record<string
   );
 }
 
-export function firstIncompleteStep(
-  def: ApplicationDefinition,
-  answers: Record<string, string>,
-  checked: Record<string, boolean>,
-): string {
-  const section = def.sections.find((s) => sectionNote(s, answers).tone !== "done");
-  if (section) return section.id;
-  if (!requiredAttachmentsReady(def, checked)) return ATTACHMENTS_STEP;
-  return SUMMARY_STEP;
+export function summaryNote(def: ApplicationDefinition, answers: Record<string, string>): StepNote {
+  if (missingFields(def, answers).length === 0) return { tone: "done", text: "gotowe do przeniesienia" };
+  return { tone: "todo", text: def.attachments.length ? "braki, załączniki, eksport" : "braki, eksport" };
+}
+
+export function firstIncompleteStep(def: ApplicationDefinition, answers: Record<string, string>): string {
+  return def.sections.find((s) => sectionNote(s, answers).tone !== "done")?.id ?? SUMMARY_STEP;
 }

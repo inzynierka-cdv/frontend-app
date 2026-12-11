@@ -5,7 +5,7 @@ import Link from "next/link";
 import Icon from "@/components/ui/Icon";
 import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/application";
 import { missingFields } from "@/lib/application/progress";
-import AttachmentChecklist from "./AttachmentChecklist";
+import AttachmentsToPrepare from "./AttachmentsToPrepare";
 import ExportButton from "./ExportButton";
 import StepCard from "./StepCard";
 
@@ -24,14 +24,12 @@ export default function SummaryStep({
   definition,
   draft,
   href,
-  onToggle,
   onBack,
   onSubmit,
 }: {
   definition: ApplicationDefinition;
   draft: ApplicationDraft;
   href: (step: string, fieldId?: string) => string;
-  onToggle: (id: string, value: boolean) => void;
   onBack?: () => void;
   onSubmit: () => void;
 }) {
@@ -54,7 +52,7 @@ export default function SummaryStep({
   return (
     <StepCard
       title="Podsumowanie"
-      description="Sprawdź braki i załączniki. Ten ekran nic nie wysyła."
+      description={`Sprawdź braki${definition.attachments.length ? " i załączniki" : ""}. Ten ekran nic nie wysyła.`}
       onBack={onBack}
       nextLabel="Przejdź do złożenia"
       onNext={submit}
@@ -99,9 +97,11 @@ export default function SummaryStep({
         </p>
       )}
 
-      <SummaryBlock title="Załączniki">
-        <AttachmentChecklist attachments={definition.attachments} checked={draft.attachments} onToggle={onToggle} />
-      </SummaryBlock>
+      {definition.attachments.length > 0 && (
+        <SummaryBlock title="Do przygotowania">
+          <AttachmentsToPrepare attachments={definition.attachments} system={definition.submission.system} />
+        </SummaryBlock>
+      )}
 
       {definition.criteriaNote && (
         <SummaryBlock title="Co ocenia komisja">

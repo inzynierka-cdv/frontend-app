@@ -75,6 +75,18 @@ describe("applicationDefinitionSchema", () => {
     ]);
   });
 
+  it("przyjmuje typy i maksymalny rozmiar załącznika", () => {
+    const input = definition([title], { attachments: [{ id: "model", name: "Model", required: true, accept: [".xlsx"], maxSizeMb: 5 }] });
+    expect(applicationDefinitionSchema.safeParse(input).success).toBe(true);
+  });
+
+  it("odrzuca typ załącznika bez kropki i rozmiar 0", () => {
+    const badType = definition([title], { attachments: [{ id: "m", name: "M", required: true, accept: ["xlsx"] }] });
+    const badSize = definition([title], { attachments: [{ id: "m", name: "M", required: true, maxSizeMb: 0 }] });
+    expect(applicationDefinitionSchema.safeParse(badType).success).toBe(false);
+    expect(applicationDefinitionSchema.safeParse(badSize).success).toBe(false);
+  });
+
   it("przyjmuje dokument powiązany z istniejącym załącznikiem", () => {
     const input = definition(
       [{ id: "plan", type: "document", label: "Biznesplan", required: false, attachment: "plan", pages: 10 }],
@@ -92,7 +104,6 @@ describe("applicationDraftSchema", () => {
     call: { title: "Nabór", institution: "PARP", deadline: null, url: "https://example.com" },
     answers: { title: "Projekt" },
     prefilled: {},
-    attachments: {},
     status: "in_progress",
     createdAt: "2026-12-11T10:00:00.000Z",
     savedAt: "2026-12-11T10:00:00.000Z",
@@ -100,6 +111,15 @@ describe("applicationDraftSchema", () => {
 
   it("przyjmuje poprawny szkic", () => {
     expect(applicationDraftSchema.safeParse(draft).success).toBe(true);
+  });
+
+  it("stary szkic ze stanem załączników wczytuje się, a pole jest pomijane", () => {
+    const file = { name: "plan.pdf", size: 1000, type: "application/pdf", addedAt: "2026-12-11T10:00:00.000Z" };
+    for (const attachments of [{ plan: true, extra: false }, { plan: file }]) {
+      const parsed = applicationDraftSchema.safeParse({ ...draft, attachments });
+      expect(parsed.success).toBe(true);
+      expect(parsed.data).not.toHaveProperty("attachments");
+    }
   });
 
   it("odrzuca inną wersję", () => {

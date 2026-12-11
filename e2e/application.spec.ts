@@ -42,11 +42,10 @@ function completeSmartDraft() {
   for (const field of definition.sections.flatMap((s) => s.fields)) {
     if (fieldError(field, draft.answers)) throw new Error(`Pole ${field.id} nie przechodzi walidacji`);
   }
-  for (const attachment of definition.attachments) draft.attachments[attachment.id] = true;
   return draft;
 }
 
-async function seedDraft(page: Page, draft: ReturnType<typeof completeSmartDraft>) {
+async function seedDraft(page: Page, draft: object & { callId: string }) {
   await page.addInitScript(
     ([key, value]) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, value);
@@ -198,25 +197,52 @@ test.describe("kroki końcowe", () => {
     await mockBackend(page);
   });
 
-  test("załącznik synchronizuje się między krokiem a podsumowaniem", async ({ page }) => {
+  test("załączniki w podsumowaniu to tylko lista do przygotowania", async ({ page }) => {
+    await page.goto("/calls/demo-smart/apply?krok=podsumowanie");
+    await expect(page.getByRole("heading", { level: 3, name: "Do przygotowania" })).toBeVisible();
+    const list = page.getByRole("list", { name: "Załączniki do przygotowania" });
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list).toContainText("Model finansowy · wymagany");
+    await expect(list).toContainText("XLSX lub XLS");
+    await expect(list).toContainText("Excel według wzoru z regulaminu");
+    await expect(page.getByText("Pliki dodajesz w LSI PARP przy składaniu wniosku.")).toBeVisible();
+
+    await expect(page.locator("input[type=file]")).toHaveCount(0);
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Model finansowy|Załączniki/ })).toHaveCount(0);
+    await expect(page.getByText(/Załączniki: \d+ z \d+/)).toHaveCount(0);
+  });
+
+  test("stary szkic ze stanem załączników wczytuje się bez błędu", async ({ page }) => {
+    const file = { name: "model.xlsx", size: 2048, type: "", addedAt: new Date().toISOString() };
+    const stored = { ...completeSmartDraft(), attachments: { "model-finansowy": file, inny: true } };
+    await seedDraft(page, stored);
+    await page.goto("/calls/demo-smart/apply?krok=podsumowanie");
+    await expect(page.getByRole("heading", { level: 2, name: "Podsumowanie" })).toBeVisible();
+    await expect(page.getByText("Zapisanego szkicu nie dało się odczytać")).toHaveCount(0);
+    await expect(page.getByText("Wszystkie wymagane pola są uzupełnione.")).toBeVisible();
+    await expect(page.getByText("model.xlsx")).toHaveCount(0);
+  });
+
+  test("lista kroków nie ma osobnego kroku załączników", async ({ page }) => {
+    await openSmart(page);
+    await expect(step(page, "Podsumowanie")).toBeVisible();
+    await expect(step(page, "Załączniki")).toHaveCount(0);
+  });
+
+  test("stary adres kroku załączników prowadzi do podsumowania", async ({ page }) => {
     await page.goto("/calls/demo-smart/apply?krok=zalaczniki");
-    const inStep = page.getByRole("checkbox", { name: /Model finansowy/ });
-    await expect(step(page, "Załączniki")).toContainText("0 z 1 przygotowanych");
-    await inStep.check();
-    await expect(step(page, "Załączniki")).toContainText("1 z 1 przygotowanych");
+    await expect(page).toHaveURL(/krok=podsumowanie/);
+    await expect(page.getByRole("heading", { level: 2, name: "Podsumowanie" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: "Do przygotowania" })).toBeVisible();
+  });
 
-    await step(page, "Podsumowanie").click();
-    const inSummary = page.getByRole("checkbox", { name: /Model finansowy/ });
-    await expect(inSummary).toBeChecked();
-    await inSummary.uncheck();
-    await expect(step(page, "Załączniki")).toContainText("0 z 1 przygotowanych");
-
-    await step(page, "Załączniki").click();
-    await expect(page.getByRole("checkbox", { name: /Model finansowy/ })).not.toBeChecked();
-    await page.getByRole("checkbox", { name: /Model finansowy/ }).check();
-    await step(page, "Podsumowanie").click();
-    await expect(page.getByRole("checkbox", { name: /Model finansowy/ })).toBeChecked();
-    await expect(step(page, "Załączniki")).toContainText("1 z 1 przygotowanych");
+  test("nabór bez załączników nie pokazuje listy do przygotowania", async ({ page }) => {
+    await page.goto("/calls/demo-photonqboost/apply?krok=podsumowanie");
+    await expect(page.getByRole("heading", { level: 2, name: "Podsumowanie" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: "Do przygotowania" })).toHaveCount(0);
+    await expect(page.getByText(/Pliki dodajesz w/)).toHaveCount(0);
+    await expect(step(page, "Podsumowanie")).toContainText("braki, eksport");
   });
 
   test("podsumowanie z brakami nie przechodzi dalej", async ({ page }) => {
@@ -241,7 +267,7 @@ test.describe("kroki końcowe", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Podsumowanie" })).toBeVisible();
   });
 
-  test("kompletny wniosek przechodzi do ekranu złożenia", async ({ page }) => {
+  test("kompletny wniosek przechodzi do ekranu złożenia bez dodawania załączników", async ({ page }) => {
     await seedDraft(page, completeSmartDraft());
     await page.goto("/calls/demo-smart/apply?krok=podsumowanie");
     await expect(page.getByText("Uzupełnij przed złożeniem")).toHaveCount(0);
@@ -254,6 +280,7 @@ test.describe("kroki końcowe", () => {
     await expect(open).toHaveAttribute("href", "https://lsi.parp.gov.pl");
     await expect(open).toHaveAttribute("target", "_blank");
     await expect(page.getByText("Wyślij wniosek przed 29.12.2026.")).toBeVisible();
+    await expect(page.getByText("Dodaj załączniki z listy Do przygotowania.")).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toBeVisible();
@@ -273,6 +300,8 @@ test.describe("kroki końcowe", () => {
     ]);
     await expect(printable.getByRole("heading", { level: 1 })).toContainText(smartTitle);
     await expect(printable.getByText("— brak —").first()).toBeVisible();
+    await expect(printable.getByRole("heading", { level: 2, name: "Do przygotowania" })).toBeVisible();
+    await expect(printable.getByRole("listitem").filter({ hasText: "Model finansowy · wymagany · XLSX lub XLS" })).toBeVisible();
   });
 });
 
@@ -389,15 +418,15 @@ test.describe("telefon i ciemny motyw", () => {
   });
 
   test("lista kroków zwija się do Krok N z M", async ({ page }) => {
-    const total = definitionFor(demoCalls.find((c) => c.id === "demo-smart")!).sections.length + 2;
+    const total = definitionFor(demoCalls.find((c) => c.id === "demo-smart")!).sections.length + 1;
     await page.goto("/calls/demo-smart/apply?krok=informacje-o-projekcie");
     await expect(steps(page).getByText(`Krok 2 z ${total}`)).toBeVisible();
-    await expect(step(page, "Załączniki")).toHaveCount(0);
+    await expect(step(page, "Podsumowanie")).toHaveCount(0);
 
     await steps(page).getByText(`Krok 2 z ${total}`).click();
-    await step(page, "Załączniki").click();
-    await expect(page).toHaveURL(/krok=zalaczniki/);
-    await expect(steps(page).getByText(`Krok ${total - 1} z ${total}`)).toBeVisible();
+    await step(page, "Podsumowanie").click();
+    await expect(page).toHaveURL(/krok=podsumowanie/);
+    await expect(steps(page).getByText(`Krok ${total} z ${total}`)).toBeVisible();
   });
 
   test("ciemny motyw: formularz czytelny, główny przycisk ma kontrast", async ({ page }) => {

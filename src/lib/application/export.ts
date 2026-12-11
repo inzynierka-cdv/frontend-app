@@ -1,4 +1,5 @@
 import type { ApplicationDefinition, ApplicationDraft, ApplicationField } from "@/lib/schemas/application";
+import { attachmentLimits, inSystem } from "./attachments";
 import { limitLabel, measure } from "./count";
 import { formatDeadlineDate } from "./deadline";
 
@@ -43,12 +44,14 @@ export function draftToHtml(def: ApplicationDefinition, draft: ApplicationDraft,
     .map((s) => `<h2>${escape(s.title)}</h2>${s.fields.map((f) => fieldHtml(f, draft)).join("")}`)
     .join("");
   const attachments = def.attachments.length
-    ? `<h2>Załączniki</h2><ul>${def.attachments
-        .map(
-          (a) =>
-            `<li>${draft.attachments[a.id] ? "☑" : "☐"} ${escape(a.name)}${a.required ? "" : " <span class=\"note\">(nieobowiązkowy)</span>"}</li>`,
+    ? `<h2>Do przygotowania</h2><ul>${def.attachments
+        .map((a) =>
+          [escape(a.name), a.required ? "wymagany" : "nieobowiązkowy", attachmentLimits(a), a.note && escape(a.note)]
+            .filter(Boolean)
+            .join(" · "),
         )
-        .join("")}</ul>`
+        .map((line) => `<li>${line}</li>`)
+        .join("")}</ul><p class="note">Pliki dodajesz w ${escape(inSystem(def.submission.system))} przy składaniu wniosku.</p>`
     : "";
 
   return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${escape(draft.call.title)} – szkic wniosku</title><style>${styles}</style></head><body>

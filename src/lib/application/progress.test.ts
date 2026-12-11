@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationDefinition } from "@/lib/schemas/application";
 import { plural } from "./plural";
-import { attachmentsNote, firstIncompleteStep, missingFields, overallProgress, sectionNote } from "./progress";
+import { firstIncompleteStep, missingFields, overallProgress, sectionNote, summaryNote } from "./progress";
 
 const def: ApplicationDefinition = {
   id: "t",
@@ -99,19 +99,16 @@ describe("sectionNote", () => {
   });
 });
 
-describe("attachmentsNote", () => {
-  it("liczy przygotowane załączniki", () => {
-    expect(attachmentsNote(def, {})).toEqual({ tone: "todo", text: "0 z 2 przygotowanych" });
-    expect(attachmentsNote(def, { plan: true })).toEqual({ tone: "todo", text: "1 z 2 przygotowanych" });
+describe("summaryNote", () => {
+  const all = { ...complete, a: "1", b: "1", c: "1", d: "1" };
+
+  it("wymienia załączniki tylko, gdy nabór je ma", () => {
+    expect(summaryNote(def, {})).toEqual({ tone: "todo", text: "braki, załączniki, eksport" });
+    expect(summaryNote({ ...def, attachments: [] }, {})).toEqual({ tone: "todo", text: "braki, eksport" });
   });
 
-  it("jest gotowe dopiero, gdy wszystkie są przygotowane", () => {
-    const ids = def.attachments.map((a) => a.id);
-    expect(attachmentsNote(def, Object.fromEntries(ids.map((id) => [id, true]))).tone).toBe("done");
-  });
-
-  it("opisuje brak załączników", () => {
-    expect(attachmentsNote({ ...def, attachments: [] }, {})).toEqual({ tone: "done", text: "brak na tym etapie" });
+  it("wymagane załączniki nie są brakiem", () => {
+    expect(summaryNote(def, all)).toEqual({ tone: "done", text: "gotowe do przeniesienia" });
   });
 });
 
@@ -125,13 +122,12 @@ describe("missingFields", () => {
 
 describe("firstIncompleteStep", () => {
   it("wskazuje pierwszą sekcję z brakami", () => {
-    expect(firstIncompleteStep(def, {}, {})).toBe("projekt");
-    expect(firstIncompleteStep(def, complete, {})).toBe("rynek");
+    expect(firstIncompleteStep(def, {})).toBe("projekt");
+    expect(firstIncompleteStep(def, complete)).toBe("rynek");
   });
 
-  it("potem załączniki, potem podsumowanie", () => {
+  it("po sekcjach prowadzi do podsumowania, także gdy brakuje załączników", () => {
     const all = { ...complete, a: "1", b: "1", c: "1", d: "1" };
-    expect(firstIncompleteStep(def, all, {})).toBe("zalaczniki");
-    expect(firstIncompleteStep(def, all, { plan: true })).toBe("podsumowanie");
+    expect(firstIncompleteStep(def, all)).toBe("podsumowanie");
   });
 });

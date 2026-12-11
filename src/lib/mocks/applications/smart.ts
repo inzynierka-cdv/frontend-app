@@ -147,6 +147,6 @@ export const smartDefinition: ApplicationDefinition = {
     },
   ],
   attachments: [
-    { id: "model-finansowy", name: "Model finansowy", required: true, note: "Excel według wzoru z regulaminu, w 10 dni od zakwalifikowania do II etapu oceny" },
+    { id: "model-finansowy", name: "Model finansowy", required: true, accept: [".xlsx", ".xls"], note: "Excel według wzoru z regulaminu, w 10 dni od zakwalifikowania do II etapu oceny" },
   ],
 };

@@ -92,7 +92,6 @@ export function emptyDraft(overrides: Partial<ApplicationDraft> = {}): Applicati
     call: { title: "Nabór", institution: "PARP", deadline: null, url: "https://example.com" },
     answers: {},
     prefilled: {},
-    attachments: {},
     status: "in_progress",
     createdAt: "2026-12-11T10:00:00.000Z",
     savedAt: "2026-12-11T10:00:00.000Z",

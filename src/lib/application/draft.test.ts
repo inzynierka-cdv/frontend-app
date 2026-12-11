@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applicationDraftSchema } from "@/lib/schemas/application";
 import { definition, emptyDraft } from "./fixtures/context";
-import { markReady, newDraft, reconcileDraft, setAnswer, toggleAttachment } from "./draft";
+import { markReady, newDraft, reconcileDraft, setAnswer } from "./draft";
 
 const now = new Date("2026-12-11T12:00:00.000Z");
 const later = new Date("2026-12-11T12:05:00.000Z");
@@ -11,6 +11,7 @@ describe("newDraft", () => {
     const draft = newDraft("c1", definition, { title: "Nabór", institution: "PARP", deadline: null, url: "https://example.com" }, now);
     expect(applicationDraftSchema.safeParse(draft).success).toBe(true);
     expect(draft).toMatchObject({ callId: "c1", definitionId: "t", status: "in_progress", answers: {}, createdAt: now.toISOString() });
+    expect(draft).not.toHaveProperty("attachments");
   });
 });
 
@@ -25,13 +26,6 @@ describe("zmiany szkicu", () => {
     const ready = markReady(emptyDraft(), now);
     expect(ready.status).toBe("ready");
     expect(setAnswer(ready, "title", "x", later).status).toBe("in_progress");
-    expect(toggleAttachment(ready, "plan", true, later).status).toBe("in_progress");
-  });
-
-  it("toggleAttachment zaznacza i odznacza", () => {
-    const on = toggleAttachment(emptyDraft(), "plan", true, now);
-    expect(on.attachments.plan).toBe(true);
-    expect(toggleAttachment(on, "plan", false, now).attachments.plan).toBe(false);
   });
 });
 
@@ -46,12 +40,10 @@ describe("reconcileDraft", () => {
       definitionId: "stara",
       answers: { title: "Projekt", removed: "x" },
       prefilled: { removed: { source: "company.name", value: "x" }, companyName: { source: "company.name", value: "Firma" } },
-      attachments: { gone: true },
     });
     const next = reconcileDraft(draft, definition);
     expect(next.definitionId).toBe("t");
     expect(next.answers).toEqual({ title: "Projekt" });
     expect(Object.keys(next.prefilled)).toEqual(["companyName"]);
-    expect(next.attachments).toEqual({});
   });
 });

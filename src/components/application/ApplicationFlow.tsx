@@ -14,15 +14,13 @@ import {
   ATTACHMENTS_STEP,
   SUBMIT_STEP,
   SUMMARY_STEP,
-  attachmentsNote,
   firstIncompleteStep,
-  missingFields,
   overallProgress,
   sectionNote,
+  summaryNote,
 } from "@/lib/application/progress";
 import EligibilityAlerts from "./EligibilityAlerts";
 import ExportButton from "./ExportButton";
-import AttachmentsStep from "./AttachmentsStep";
 import SectionStep from "./SectionStep";
 import StatusStrip from "./StatusStrip";
 import SubmitScreen from "./SubmitScreen";
@@ -46,7 +44,7 @@ export default function ApplicationFlow({
   prefill: PrefillContext | null;
   notices?: ReactNode;
 }) {
-  const { draft, corrupt, saveState, setAnswer, restore, toggleAttachment, markReady } = useApplicationDraft({ userId, callId, definition, call, prefill });
+  const { draft, corrupt, saveState, setAnswer, restore, markReady } = useApplicationDraft({ userId, callId, definition, call, prefill });
 
   const description = [call.institution, callNumber && `nabór ${callNumber}`, "szkic, nic stąd nie trafia do instytucji"]
     .filter(Boolean)
@@ -73,7 +71,6 @@ export default function ApplicationFlow({
       saveState={saveState}
       setAnswer={setAnswer}
       restore={restore}
-      toggleAttachment={toggleAttachment}
       markReady={markReady}
     />
   );
@@ -90,7 +87,6 @@ function FlowContent({
   saveState,
   setAnswer,
   restore,
-  toggleAttachment,
   markReady,
 }: {
   draft: ApplicationDraft;
@@ -103,42 +99,35 @@ function FlowContent({
   saveState: SaveState;
   setAnswer: (fieldId: string, value: string) => void;
   restore: (fieldId: string) => void;
-  toggleAttachment: (id: string, checked: boolean) => void;
   markReady: () => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { answers, attachments } = draft;
-  const [fallbackStep] = useState(() => firstIncompleteStep(definition, answers, attachments));
-  const missing = missingFields(definition, answers);
+  const { answers } = draft;
+  const [fallbackStep] = useState(() => firstIncompleteStep(definition, answers));
   const steps: StepItem[] = [
     ...definition.sections.map((s) => ({ id: s.id, title: s.title, note: sectionNote(s, answers) })),
-    { id: ATTACHMENTS_STEP, title: "Załączniki", note: attachmentsNote(definition, attachments) },
-    {
-      id: SUMMARY_STEP,
-      title: "Podsumowanie",
-      note: missing.length
-        ? { tone: "todo" as const, text: "braki, załączniki, eksport" }
-        : { tone: "done" as const, text: "gotowe do przeniesienia" },
-    },
+    { id: SUMMARY_STEP, title: "Podsumowanie", note: summaryNote(definition, answers) },
   ];
 
   const requested = searchParams.get("krok");
   const submitting = requested === SUBMIT_STEP;
   const showSubmit = submitting && draft.status === "ready";
-  const current = submitting ? SUMMARY_STEP : steps.some((s) => s.id === requested) ? (requested as string) : fallbackStep;
+  const moved = requested === ATTACHMENTS_STEP;
+  const current =
+    submitting || moved ? SUMMARY_STEP : steps.some((s) => s.id === requested) ? (requested as string) : fallbackStep;
   const index = steps.findIndex((s) => s.id === current);
   const href = (id: string, fieldId?: string) =>
     `${pathname}?krok=${encodeURIComponent(id)}${fieldId ? `#pole-${fieldId}` : ""}`;
   const go = (id: string) => router.push(href(id));
 
   const summaryHref = href(SUMMARY_STEP);
-  const blocked = submitting && draft.status !== "ready";
+  const redirect = moved || (submitting && draft.status !== "ready");
 
   useEffect(() => {
-    if (blocked) router.replace(summaryHref, { scroll: false });
-  }, [blocked, router, summaryHref]);
+    if (redirect) router.replace(summaryHref, { scroll: false });
+  }, [redirect, router, summaryHref]);
   const previous = steps[index - 1];
   const next = steps[index + 1];
   const section = definition.sections.find((s) => s.id === current);
@@ -195,21 +184,11 @@ function FlowContent({
               nextLabel={next ? `Dalej: ${next.title}` : undefined}
               onNext={next ? () => go(next.id) : undefined}
             />
-          ) : current === ATTACHMENTS_STEP ? (
-            <AttachmentsStep
-              definition={definition}
-              checked={attachments}
-              onToggle={toggleAttachment}
-              onBack={previous ? () => go(previous.id) : undefined}
-              nextLabel={next ? `Dalej: ${next.title}` : undefined}
-              onNext={next ? () => go(next.id) : undefined}
-            />
           ) : (
             <SummaryStep
               definition={definition}
               draft={draft}
               href={href}
-              onToggle={toggleAttachment}
               onBack={previous ? () => go(previous.id) : undefined}
               onSubmit={() => {
                 markReady();

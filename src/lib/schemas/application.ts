@@ -60,6 +60,8 @@ export const attachmentSchema = z.object({
   required: z.boolean(),
   note: z.string().optional(),
   pages: z.number().positive().optional(),
+  accept: z.array(z.string().regex(/^\.[a-z0-9]+$/)).min(1).optional(),
+  maxSizeMb: z.number().positive().optional(),
 });
 
 export const sectionSchema = z.object({
@@ -146,7 +148,6 @@ export const applicationDraftSchema = z.object({
   }),
   answers: z.record(z.string(), z.string()),
   prefilled: z.record(z.string(), z.object({ source: prefillSourceSchema, value: z.string() })),
-  attachments: z.record(z.string(), z.boolean()),
   status: draftStatusSchema,
   createdAt: z.iso.datetime(),
   savedAt: z.iso.datetime(),

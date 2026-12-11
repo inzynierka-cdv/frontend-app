@@ -8,7 +8,6 @@ import {
   newDraft,
   reconcileDraft,
   setAnswer as setDraftAnswer,
-  toggleAttachment as toggleDraftAttachment,
 } from "@/lib/application/draft";
 import { applyPrefill, restorePrefill, type PrefillContext } from "@/lib/application/prefill";
 import { loadDraft, saveDraft } from "@/lib/application/storage";
@@ -108,10 +107,6 @@ export function useApplicationDraft({
           const restored = restorePrefill(d, fieldId);
           return setDraftAnswer(restored, fieldId, restored.answers[fieldId] ?? "", new Date());
         }),
-      [update],
-    ),
-    toggleAttachment: useCallback(
-      (id: string, checked: boolean) => update((d) => toggleDraftAttachment(d, id, checked, new Date())),
       [update],
     ),
     markReady: useCallback(() => update((d) => markDraftReady(d, new Date())), [update]),
