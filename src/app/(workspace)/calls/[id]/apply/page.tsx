@@ -1,36 +1,18 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
-import Button, { ButtonLink } from "@/components/ui/Button";
+import ApplicationFlow from "@/components/application/ApplicationFlow";
+import { ButtonLink } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
-import { cx } from "@/components/ui/cx";
+import { useMe } from "@/hooks/useMe";
+import { definitionFor, extractCallNumbers } from "@/lib/application/match";
+import type { PrefillContext } from "@/lib/application/prefill";
 
-const steps = [
-  {
-    title: "Nabór",
-    text: "Sprawdź instytucję, termin i kwotę. Ten krok tylko pokazuje, do czego składany jest wniosek.",
-  },
-  {
-    title: "Firma",
-    text: "Dane z profilu firmy trafią tutaj: NIP, wielkość i branża. Na razie nic nie wysyłamy.",
-  },
-  {
-    title: "Projekt",
-    text: "Cel, kwota i województwo z preferencji. Formularz projektu dojdzie w kolejnym kroku prac.",
-  },
-  {
-    title: "Dokumenty",
-    text: "Regulamin, wniosek i załączniki. To jest szkielet ścieżki, bez wysyłki do instytucji.",
-  },
-];
-
-// useParams() zna id dopiero w przegladarce, a przy cacheComponents next build prerenderuje strone -
-// Suspense pozwala wyrenderowac reszte layoutu z gory i dociagnac te czesc po stronie klienta.
 export default function ApplyPage() {
   return (
     <Suspense fallback={null}>
@@ -40,87 +22,67 @@ export default function ApplyPage() {
 }
 
 function ApplyContent() {
-  const params = useParams<{ id: string }>();
-  const id = params.id;
-  const [step, setStep] = useState(0);
-  const calls = useQuery({
-    queryKey: queryKeys.calls.detail(id),
-    queryFn: () => api.calls.get(id),
-  });
-  // A closed call opens on its detail page, but there is nothing left to apply for
+  const { id } = useParams<{ id: string }>();
+  const me = useMe();
+  const calls = useQuery({ queryKey: queryKeys.calls.detail(id), queryFn: () => api.calls.get(id) });
+  const company = useQuery({ queryKey: queryKeys.companies.me, queryFn: () => api.companies.get(), retry: 1 });
+  const preferences = useQuery({ queryKey: queryKeys.preferences.all, queryFn: () => api.preferences.get(), retry: 1 });
+
   const call = calls.data && calls.data.status !== "closed" ? calls.data : undefined;
-  const current = steps[step] ?? steps[0];
+  const definition = useMemo(() => (call ? definitionFor(call) : null), [call]);
+  const snapshot = useMemo(
+    () =>
+      call
+        ? { title: call.title, institution: call.institution, deadline: call.closesAt ?? call.deadline, url: call.url }
+        : null,
+    [call],
+  );
+  const callNumber = call
+    ? (definition?.callNumber ?? extractCallNumbers([call.measure, call.title].filter(Boolean).join(" "))[0] ?? null)
+    : null;
 
-  return (
-    <>
-      <PageHeader
-        title="Wniosek"
-        description="Szkic ścieżki składania dokumentów. Nic stąd nie wychodzi do instytucji."
-        actions={
-          <ButtonLink href="/calls" variant="secondary">
-            Wróć do naborów
-          </ButtonLink>
-        }
-      />
+  const settled = !company.isPending && !preferences.isPending;
+  const email = me.data?.email ?? null;
+  const prefill = useMemo<PrefillContext | null>(
+    () => (settled ? { company: company.data ?? null, preferences: preferences.data ?? null, email } : null),
+    [settled, company.data, preferences.data, email],
+  );
 
-      {calls.isPending && <Skeleton className="h-64 rounded-card" />}
-
-      {calls.isSuccess && !call && (
+  if (calls.isSuccess && !call) {
+    return (
+      <>
+        <PageHeader title="Wniosek" />
         <EmptyState
           icon="search"
           title="Nie ma takiego naboru"
-          description="Wróć do listy i wybierz konkurs jeszcze raz."
+          description="Nabór mógł się zakończyć. Wróć do listy i wybierz konkurs jeszcze raz."
           action={
             <ButtonLink href="/calls" variant="secondary">
               Lista naborów
             </ButtonLink>
           }
         />
-      )}
+      </>
+    );
+  }
 
-      {call && (
-        <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <ol className="flex gap-2 overflow-auto lg:flex-col">
-            {steps.map((item, index) => (
-              <li key={item.title}>
-                <button
-                  type="button"
-                  onClick={() => setStep(index)}
-                  aria-current={index === step ? "step" : undefined}
-                  className={cx(
-                    "flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-sm",
-                    index === step ? "bg-ink font-semibold text-canvas" : "text-ink-muted hover:bg-surface-muted hover:text-ink",
-                  )}
-                >
-                  <span className="font-serif text-base">0{index + 1}</span>
-                  {item.title}
-                </button>
-              </li>
-            ))}
-          </ol>
+  if (!call || !definition || !snapshot || !me.data) {
+    return (
+      <>
+        <PageHeader title="Wniosek" />
+        <Skeleton className="h-96 rounded-card" />
+      </>
+    );
+  }
 
-          <section className="rounded-panel border border-line bg-canvas px-5 py-6 sm:px-8">
-            <p className="text-sm text-ink-muted">{call.institution || "Instytucja niepodana"}</p>
-            <h2 className="mt-2 font-serif text-3xl leading-tight font-medium text-balance">{call.title}</h2>
-            <h3 className="mt-8 font-serif text-2xl font-medium">{current.title}</h3>
-            <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-ink-muted">{current.text}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button variant="secondary" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0}>
-                Wstecz
-              </Button>
-              {step < steps.length - 1 ? (
-                <Button className="font-bold" onClick={() => setStep((value) => value + 1)}>
-                  Dalej
-                </Button>
-              ) : (
-                <Button className="font-bold" disabled>
-                  Wysyłka później
-                </Button>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-    </>
+  return (
+    <ApplicationFlow
+      userId={me.data.id}
+      callId={id}
+      call={snapshot}
+      callNumber={callNumber}
+      definition={definition}
+      prefill={prefill}
+    />
   );
 }
