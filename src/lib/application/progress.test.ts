@@ -102,7 +102,12 @@ describe("sectionNote", () => {
 describe("attachmentsNote", () => {
   it("liczy przygotowane załączniki", () => {
     expect(attachmentsNote(def, {})).toEqual({ tone: "todo", text: "0 z 2 przygotowanych" });
-    expect(attachmentsNote(def, { plan: true })).toEqual({ tone: "done", text: "1 z 2 przygotowanych" });
+    expect(attachmentsNote(def, { plan: true })).toEqual({ tone: "todo", text: "1 z 2 przygotowanych" });
+  });
+
+  it("jest gotowe dopiero, gdy wszystkie są przygotowane", () => {
+    const ids = def.attachments.map((a) => a.id);
+    expect(attachmentsNote(def, Object.fromEntries(ids.map((id) => [id, true]))).tone).toBe("done");
   });
 
   it("opisuje brak załączników", () => {

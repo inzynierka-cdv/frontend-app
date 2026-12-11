@@ -42,8 +42,12 @@ export function sectionNote(section: Section, answers: Record<string, string>): 
 export function attachmentsNote(def: ApplicationDefinition, checked: Record<string, boolean>): StepNote {
   if (def.attachments.length === 0) return { tone: "done", text: "brak na tym etapie" };
   const done = def.attachments.filter((a) => checked[a.id]).length;
-  const requiredDone = def.attachments.every((a) => !a.required || checked[a.id]);
-  return { tone: requiredDone ? "done" : "todo", text: `${done} z ${def.attachments.length} przygotowanych` };
+  const all = done === def.attachments.length;
+  return { tone: all ? "done" : "todo", text: `${done} z ${def.attachments.length} przygotowanych` };
+}
+
+export function requiredAttachmentsReady(def: ApplicationDefinition, checked: Record<string, boolean>) {
+  return def.attachments.every((a) => !a.required || checked[a.id]);
 }
 
 export function missingFields(def: ApplicationDefinition, answers: Record<string, string>) {
@@ -62,6 +66,6 @@ export function firstIncompleteStep(
 ): string {
   const section = def.sections.find((s) => sectionNote(s, answers).tone !== "done");
   if (section) return section.id;
-  if (attachmentsNote(def, checked).tone !== "done") return ATTACHMENTS_STEP;
+  if (!requiredAttachmentsReady(def, checked)) return ATTACHMENTS_STEP;
   return SUMMARY_STEP;
 }

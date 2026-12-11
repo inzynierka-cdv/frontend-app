@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect } from "react";
 import type { ApplicationDefinition, PrefillSource, Section } from "@/lib/schemas/application";
 import ApplicationField from "./ApplicationField";
 import StepCard from "./StepCard";
@@ -23,6 +26,14 @@ export default function SectionStep({
   nextLabel?: string;
   onNext?: () => void;
 }) {
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (!target.startsWith("pole-")) return;
+    const control = document.getElementById(target)?.querySelector<HTMLElement>("input, textarea, select");
+    control?.focus({ preventScroll: true });
+    document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, [section.id]);
+
   return (
     <StepCard title={section.title} description={section.description} onBack={onBack} nextLabel={nextLabel} onNext={onNext}>
       {section.fields.map((field) => (

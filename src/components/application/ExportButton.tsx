@@ -2,10 +2,19 @@
 
 import { useState } from "react";
 import Button from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
 import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/application";
 import { draftToHtml } from "@/lib/application/export";
 
-export default function ExportButton({ definition, draft }: { definition: ApplicationDefinition; draft: ApplicationDraft }) {
+export default function ExportButton({
+  definition,
+  draft,
+  block = false,
+}: {
+  definition: ApplicationDefinition;
+  draft: ApplicationDraft;
+  block?: boolean;
+}) {
   const [blocked, setBlocked] = useState(false);
 
   const open = () => {
@@ -23,8 +32,8 @@ export default function ExportButton({ definition, draft }: { definition: Applic
   };
 
   return (
-    <div className="flex flex-col items-start gap-1.5 sm:items-end">
-      <Button variant="secondary" onClick={open}>
+    <div className={cx("flex flex-col gap-1.5 sm:items-end", block ? "w-full sm:w-auto" : "items-start")}>
+      <Button variant="secondary" onClick={open} className={cx(block && "w-full sm:w-auto")}>
         Eksport szkicu
       </Button>
       {blocked && (

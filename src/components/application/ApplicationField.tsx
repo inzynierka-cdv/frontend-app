@@ -42,7 +42,7 @@ export default function ApplicationField({
 
   if (field.type === "document") {
     return (
-      <div data-testid={`field-${field.id}`} className="flex min-w-0 flex-col gap-1.5">
+      <div id={`pole-${field.id}`} data-testid={`field-${field.id}`} className="flex min-w-0 scroll-mt-6 flex-col gap-1.5">
         <p className="text-sm font-medium text-ink">{field.label}</p>
         <div className="flex items-start gap-3 rounded-control border border-dashed border-line-strong px-4 py-3 text-sm leading-relaxed text-ink-muted">
           <Icon name="info" className="mt-0.5 size-[18px]" />
@@ -86,7 +86,7 @@ export default function ApplicationField({
     );
 
   return (
-    <div data-testid={`field-${field.id}`} className="flex min-w-0 flex-col gap-1.5">
+    <div id={`pole-${field.id}`} data-testid={`field-${field.id}`} className="flex min-w-0 scroll-mt-6 flex-col gap-1.5">
       <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-3">
         <label htmlFor={id} className="min-w-0 pt-0.5 text-sm font-medium text-pretty text-ink">
           {field.label}
