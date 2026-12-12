@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,6 +100,15 @@ function CompanySummary({ profile, onEdit }: { profile: CompanyProfile; onEdit: 
   );
 }
 
+function InputWithAction({ action, ...props }: ComponentProps<typeof Input> & { action: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <Input {...props} />
+      {action}
+    </div>
+  );
+}
+
 function cleanIdentifier(value: string): string {
   return value.replace(/[\s-]/g, "");
 }
@@ -132,13 +141,21 @@ export default function CompanyPage() {
     queryFn: () => api.companies.get(),
   });
 
+  const [syncedData, setSyncedData] = useState<CompanyProfile | null | undefined>(undefined);
+  if (saved.data !== syncedData) {
+    setSyncedData(saved.data);
+    if (saved.data) {
+      const { status, vatStatus, sources, fetchedAt } = saved.data;
+      setRegistry({ status, vatStatus, sources, fetchedAt });
+      setShowDetails(true);
+    }
+  }
+
   useEffect(() => {
     if (!saved.data) return;
     const { status, vatStatus, sources, fetchedAt, sizeCategory, ...values } = saved.data;
-    void sizeCategory;
+    void [status, vatStatus, sources, fetchedAt, sizeCategory];
     form.reset(values);
-    setRegistry({ status, vatStatus, sources, fetchedAt });
-    setShowDetails(true);
   }, [form, saved.data]);
 
   const lookup = useMutation({
@@ -211,31 +228,30 @@ export default function CompanyPage() {
         title="Wyszukaj w rejestrze"
         description="Pobierzemy dane z rejestrów publicznych. Możesz też wpisać je ręcznie."
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <Field label="NIP lub REGON" error={identifierError ?? undefined} className="flex-1">
-            <Input
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="np. 1111111111"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleLookup();
-                }
-              }}
-            />
-          </Field>
-          <Button
-            variant="secondary"
-            onClick={handleLookup}
-            disabled={lookup.isPending}
-            className="sm:mt-[26px]"
-          >
-            {lookup.isPending ? "Szukam…" : "Pobierz dane"}
-          </Button>
-        </div>
+        <Field
+          label="NIP lub REGON"
+          why="Po tym numerze pobierzemy nazwę, adres i PKD z CEIDG lub KRS, więc nie trzeba ich przepisywać."
+          error={identifierError ?? undefined}
+        >
+          <InputWithAction
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="np. 1111111111"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleLookup();
+              }
+            }}
+            action={
+              <Button variant="secondary" onClick={handleLookup} disabled={lookup.isPending}>
+                {lookup.isPending ? "Szukam…" : "Pobierz dane"}
+              </Button>
+            }
+          />
+        </Field>
 
         {lookup.isError && (
           <Alert
@@ -267,7 +283,7 @@ export default function CompanyPage() {
         <>
           <FormSection
             title="Dane z rejestru – sprawdź"
-            description="Popraw pola, jeśli coś się nie zgadza albo rejestr zwrócił niepełne dane."
+            description="Popraw pola, jeśli coś się nie zgadza albo rejestr zwrócił niepełne dane. Województwo, PKD i data rozpoczęcia wpływają na to, które nabory Ci pokażemy. Reszta to dane do wniosku."
           >
             <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field label="Nazwa" error={errors.name?.message} className="sm:col-span-2">
@@ -279,7 +295,11 @@ export default function CompanyPage() {
               <Field label="REGON" error={errors.regon?.message}>
                 <Input inputMode="numeric" {...register("regon")} />
               </Field>
-              <Field label="Forma prawna" error={errors.legalForm?.message}>
+              <Field
+                label="Forma prawna"
+                why="Dane do wniosku – nie filtrujemy po niej naborów. Sprawdź w regulaminie, czy nabór przyjmuje Twoją formę prawną."
+                error={errors.legalForm?.message}
+              >
                 <Select {...register("legalForm")}>
                   <option value="">— wybierz —</option>
                   {Object.entries(legalFormLabels).map(([value, label]) => (
@@ -290,7 +310,11 @@ export default function CompanyPage() {
               <Field label="KRS (puste dla JDG)" error={errors.krs?.message}>
                 <Input inputMode="numeric" {...register("krs")} />
               </Field>
-              <Field label="Data rozpoczęcia działalności" error={errors.startedOn?.message}>
+              <Field
+                label="Data rozpoczęcia działalności"
+                why="Niektóre nabory są tylko dla firm działających do 5 lat. Po tej dacie sprawdzimy, czy firma się kwalifikuje."
+                error={errors.startedOn?.message}
+              >
                 <Input type="date" {...register("startedOn")} />
               </Field>
               <Field label="Ulica i numer" error={errors.street?.message} className="sm:col-span-2">
@@ -302,7 +326,11 @@ export default function CompanyPage() {
               <Field label="Miejscowość" error={errors.city?.message}>
                 <Input autoComplete="address-level2" {...register("city")} />
               </Field>
-              <Field label="Województwo" error={errors.voivodeship?.message}>
+              <Field
+                label="Województwo"
+                why="Wiele naborów jest tylko dla jednego regionu. Sprawdzamy województwo siedziby, chyba że w Preferencjach podasz inne miejsce projektu."
+                error={errors.voivodeship?.message}
+              >
                 <Select {...register("voivodeship")}>
                   <option value="">— wybierz —</option>
                   {voivodeships.map((v) => (
@@ -310,7 +338,11 @@ export default function CompanyPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Główne PKD" error={errors.pkdMain?.message}>
+              <Field
+                label="Główne PKD"
+                why="Po kodach PKD sprawdzimy nabory przeznaczone tylko dla wybranych branż."
+                error={errors.pkdMain?.message}
+              >
                 <Input placeholder="np. 62.01.Z" {...register("pkdMain")} />
               </Field>
             </div>
@@ -335,15 +367,21 @@ export default function CompanyPage() {
 
           <FormSection
             title="Uzupełnij"
-            description="Tego nie ma w rejestrach. Na tej podstawie ocenimy, czy firma jest mikro, małym czy średnim przedsiębiorstwem."
+            description="Tego nie ma w rejestrach. Na tej podstawie ocenimy, czy firma jest mikro, małym czy średnim przedsiębiorstwem. Od wielkości firmy zależy, do których naborów możesz się zgłosić."
           >
             <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
-              <Field label="Zatrudnienie" hint="Etaty, średnio w roku" error={errors.employees?.message}>
+              <Field
+                label="Zatrudnienie"
+                hint="Etaty, średnio w roku"
+                why="Od liczby pracowników zależy, czy firma jest mikro (do 9 osób), mała (do 49) czy średnia (do 249)."
+                error={errors.employees?.message}
+              >
                 <Input type="number" {...register("employees", { valueAsNumber: true })} />
               </Field>
               <Field
                 label="Roczny obrót"
                 hint="Ostatni zamknięty rok"
+                why="Wielkość firmy liczymy z zatrudnienia oraz obrotu albo sumy bilansowej – wystarczy, że jedno z dwóch mieści się w limicie."
                 note={formatInputAmount(turnover, "EUR")}
                 error={errors.turnoverEur?.message}
               >
@@ -352,6 +390,7 @@ export default function CompanyPage() {
               <Field
                 label="Suma bilansowa"
                 hint="Ostatni zamknięty rok"
+                why="Gdy obrót przekracza limit, firma może się zmieścić sumą bilansową – dlatego pytamy o obie."
                 note={formatInputAmount(balance, "EUR")}
                 error={errors.balanceSheetEur?.message}
               >
@@ -361,7 +400,11 @@ export default function CompanyPage() {
                   {...register("balanceSheetEur", { valueAsNumber: true })}
                 />
               </Field>
-              <Field label="Obrót, rok wcześniejszy" error={errors.turnoverPrevEur?.message}>
+              <Field
+                label="Obrót, rok wcześniejszy"
+                why="Status MŚP traci się dopiero po dwóch latach z rzędu ponad limitem, więc wnioski pytają o oba lata. Wielkość liczymy z ostatniego roku."
+                error={errors.turnoverPrevEur?.message}
+              >
                 <Input type="number" suffix="EUR" {...register("turnoverPrevEur", { valueAsNumber: true })} />
               </Field>
               <Field label="Suma bilansowa, rok wcześniejszy" error={errors.balancePrevEur?.message}>
@@ -372,10 +415,16 @@ export default function CompanyPage() {
             <Checkbox
               className="mt-6"
               label="Ktoś ma ponad 25% udziałów w mojej firmie albo moja firma w innej"
+              why="Przy udziałach ponad 25% do Twoich pracowników i obrotów dolicza się dane firm powiązanych – w całości albo proporcjonalnie do udziału – więc wielkość firmy może się zmienić."
               {...register("hasLinkedEnterprises")}
             />
             {linked && (
-              <Field className="mt-4" label="Kto ma ponad 25%" error={errors.linkedEnterprisesNote?.message}>
+              <Field
+                className="mt-4"
+                label="Kto ma ponad 25%"
+                why="Wpisz nazwę i udział, np. „ABC sp. z o.o. – 40%”. Na razie nie przeliczamy tego automatycznie – oznaczymy wielkość firmy jako niepewną, a te dane przydadzą się we wniosku."
+                error={errors.linkedEnterprisesNote?.message}
+              >
                 <Input {...register("linkedEnterprisesNote")} />
               </Field>
             )}
