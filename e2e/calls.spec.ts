@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signUpAndLogIn } from "./session";
-import { moveFromTriggerOntoTooltip, tooltipOf, watchHidden } from "./tooltip";
+import { expectArrowOver, moveFromTriggerOntoTooltip, tooltipOf, watchHidden } from "./tooltip";
 
 test.beforeAll(async ({ request }) => {
   const ok = await request
@@ -79,4 +79,13 @@ test("gwiazdka AI dalej pokazuje dymek po krótkim najechaniu i kliknięciu, bez
   await expect(bubble).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(bubble).toBeHidden();
+});
+
+test("strzałka dymka gwiazdki AI wskazuje środek gwiazdki", async ({ page }) => {
+  const mark = page.getByTestId("ai-mark").first();
+  test.skip((await mark.count()) === 0, "Żaden nabór na pierwszej stronie nie ma wartości z AI");
+  const bubble = await tooltipOf(mark);
+  await mark.hover();
+  await expect(bubble).toBeVisible();
+  await expectArrowOver(bubble, mark);
 });

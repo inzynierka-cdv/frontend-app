@@ -25,6 +25,7 @@ export default function WhyWeAsk({
           )}
         >
           <span
+            data-tooltip-anchor
             className={cx(
               "grid size-6 place-items-center rounded-full text-ink-subtle transition-colors duration-150 ease-out",
               "group-hover/why:bg-surface-muted group-hover/why:text-ink",

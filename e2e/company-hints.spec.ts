@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUpAndLogIn } from "./session";
-import { expectOnScreenAndOnTop, moveFromTriggerOntoTooltip, tooltipOf, watchHidden } from "./tooltip";
+import {
+  expectArrowOver,
+  expectOnScreenAndOnTop,
+  horizontal,
+  moveFromTriggerOntoTooltip,
+  tooltipOf,
+  watchHidden,
+} from "./tooltip";
 
 const registryEntry = {
   name: "Przykładowa Firma Testowa Sp. z o.o.",
@@ -149,6 +156,27 @@ test.describe("desktop", () => {
       expect(await controlBoxes(page)).toEqual(before);
       await page.mouse.move(0, 0);
       await expect(bubble).toBeHidden();
+    }
+  });
+
+  test("strzałka dymka wskazuje środek ⓘ nad i pod ikoną, także przy udziałach", async ({ page }) => {
+    await page.locator("form").first().evaluate((form) => {
+      form.style.paddingBottom = "100vh";
+    });
+    for (const subject of ["Główne PKD", linkedLabel]) {
+      const button = why(page, subject);
+      const bubble = await tooltipOf(button);
+      for (const side of ["above", "below"]) {
+        await button.evaluate((el, side) => {
+          el.scrollIntoView({ block: side === "above" ? "center" : "start" });
+          (el as HTMLElement).focus({ preventScroll: true });
+        }, side);
+        await expect(bubble).toBeVisible();
+        await expect(bubble).toHaveAttribute("data-side", side);
+        await expectArrowOver(bubble, button.locator("svg"));
+        await button.blur();
+        await expect(bubble).toBeHidden();
+      }
     }
   });
 
@@ -332,6 +360,23 @@ test.describe("telefon 320 px", () => {
       await button.tap();
       await expect(bubble).toBeHidden();
     }
+  });
+
+  test("strzałka wskazuje środek ⓘ także w dymku przesuniętym przy krawędzi ekranu", async ({ page }) => {
+    await page.getByLabel(linkedLabel, { exact: true }).check();
+    const buttons = await page.getByRole("button", { name: /^Dlaczego pytamy: / }).all();
+    let shifted = 0;
+    for (const button of buttons) {
+      const bubble = await tooltipOf(button);
+      await button.tap();
+      await expect(bubble).toBeVisible();
+      const icon = button.locator("svg");
+      await expectArrowOver(bubble, icon);
+      if (Math.abs((await horizontal(bubble)).center - (await horizontal(icon)).center) > 1) shifted++;
+      await button.tap();
+      await expect(bubble).toBeHidden();
+    }
+    expect(shifted).toBeGreaterThan(0);
   });
 });
 

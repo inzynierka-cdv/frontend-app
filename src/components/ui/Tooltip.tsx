@@ -63,12 +63,16 @@ export default function Tooltip({
     const trigger = anchor.current;
     const place = () => {
       const a = trigger.getBoundingClientRect();
+      const target = (
+        trigger.querySelector("[data-tooltip-anchor]") ?? trigger.firstElementChild ?? trigger
+      ).getBoundingClientRect();
+      const center = target.left + target.width / 2;
       const b = node.getBoundingClientRect();
       const below = a.top - GAP - b.height < EDGE;
-      const left = Math.min(Math.max(a.left + a.width / 2 - b.width / 2, EDGE), window.innerWidth - b.width - EDGE);
+      const left = Math.min(Math.max(center - b.width / 2, EDGE), window.innerWidth - b.width - EDGE);
       node.style.top = `${below ? a.bottom + GAP : a.top - GAP - b.height}px`;
       node.style.left = `${left}px`;
-      const arrow = Math.min(Math.max(a.left + a.width / 2 - left, ARROW_INSET), b.width - ARROW_INSET);
+      const arrow = Math.min(Math.max(center - left, ARROW_INSET), b.width - ARROW_INSET);
       node.style.setProperty("--arrow-x", `${arrow}px`);
       node.dataset.side = below ? "below" : "above";
     };

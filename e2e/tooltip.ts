@@ -25,6 +25,22 @@ export async function center(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+export async function horizontal(locator: Locator) {
+  return locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, center: r.left + r.width / 2 };
+  });
+}
+
+export async function expectArrowOver(bubble: Locator, icon: Locator) {
+  const arrow = await horizontal(bubble.locator("[aria-hidden=true]"));
+  const target = await horizontal(icon);
+  const box = await horizontal(bubble);
+  expect(Math.abs(arrow.center - target.center)).toBeLessThanOrEqual(1);
+  expect(arrow.center - box.left).toBeGreaterThanOrEqual(12);
+  expect(box.right - arrow.center).toBeGreaterThanOrEqual(12);
+}
+
 export async function moveFromTriggerOntoTooltip(page: Page, trigger: Locator, bubble: Locator) {
   const from = await center(trigger);
   const to = await center(bubble);
