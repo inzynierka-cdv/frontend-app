@@ -1,0 +1,32 @@
+{
+  "nip": "1111111111",
+  "name": "Przykładowa Sp. z o.o.",
+  "regon": "123456785",
+  "krs": "",
+  "legalForm": "SP_ZOO",
+  "street": "Przykładowa 1",
+  "postalCode": "00-001",
+  "city": "Warszawa",
+  "voivodeship": "mazowieckie",
+  "pkdMain": "28.29.Z",
+  "pkd": [
+    "28.29.Z",
+    "62.01.Z"
+  ],
+  "activityProfiles": [
+    "MANUFACTURING"
+  ],
+  "startedOn": "2019-03-01",
+  "employees": 24,
+  "turnoverEur": 3000000,
+  "balanceSheetEur": 2500000,
+  "turnoverPrevEur": 2800000,
+  "balancePrevEur": 2200000,
+  "hasLinkedEnterprises": false,
+  "linkedEnterprisesNote": "",
+  "status": null,
+  "vatStatus": null,
+  "sources": [],
+  "fetchedAt": null,
+  "sizeCategory": "SMALL"
+}
