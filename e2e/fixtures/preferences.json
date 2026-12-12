@@ -1,0 +1,24 @@
+{
+  "projectDescription": "Opracowanie modułu, który na podstawie danych z czujników drgań i temperatury przewiduje awarie linii pakującej z wyprzedzeniem co najmniej 48 godzin.",
+  "themes": [
+    "R_AND_D",
+    "DIGITALISATION"
+  ],
+  "projectVoivodeship": "mazowieckie",
+  "amountMinPln": 500000,
+  "amountMaxPln": 2000000,
+  "supportForms": [
+    "GRANT",
+    "LUMP_SUM"
+  ],
+  "alreadyStarted": "YES",
+  "plannedStartDate": "2027-02-01",
+  "ownContributionPercent": 40,
+  "vatRecoverable": "YES",
+  "otherPublicAidSameCosts": "NO",
+  "deMinimisLast3YearsEur": 0,
+  "inDifficulty": "NO",
+  "recoveryOrderPending": "NO",
+  "taxOrZusArrears": "NO",
+  "sanctionsLinks": "NO"
+}
