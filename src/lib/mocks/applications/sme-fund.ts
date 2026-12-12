@@ -1,5 +1,6 @@
 import type { ApplicationDefinition } from "@/lib/schemas/application";
 import { applicantSection } from "./common";
+import { applicantGuide, submitGuides, summaryGuide } from "./guides";
 
 export const smeFundDefinition: ApplicationDefinition = {
   id: "sme-fund",
@@ -16,13 +17,27 @@ export const smeFundDefinition: ApplicationDefinition = {
       url: "https://intellectual-property-helpdesk.ec.europa.eu/news-events/news/applications-are-open-2026-sme-fund-2026-02-10_en",
     },
   ],
+  summary: summaryGuide("portalu SME Fund", { incentiveEffect: false }, {
+    reviewers: ["Nie ma oceny merytorycznej – vouchery są przyznawane do wyczerpania puli."],
+    tips: ["Opłata za zgłoszenie wniesiona przed otrzymaniem vouchera.", "Brak zaświadczenia o numerze VAT albo wyciągu bankowego."],
+  }),
+  submit: submitGuides.smeFund,
   sections: [
-    applicantSection(),
+    applicantSection(applicantGuide({ prepare: ["Zaświadczenie o numerze VAT – to jeden z dwóch dokumentów wniosku."] })),
     {
       id: "voucher",
       title: "Voucher",
-      description:
+      intro: "Wybierasz voucher, czyli bon, który zwraca część opłat za ochronę własności intelektualnej: znaków towarowych, wzorów, patentów albo odmian roślin.",
+      prepare: [
+        "Co dokładnie chcesz chronić i w jakim urzędzie to zgłosisz.",
+      ],
+      reviewers: [
+        "Źródła nie opisują oceny merytorycznej – vouchery są przyznawane do wyczerpania puli.",
+      ],
+      tips: [
         "Kolejność jest ważna: najpierw voucher, potem zgłoszenie i opłata, aktywacja w ciągu miesiąca, na końcu wniosek o zwrot. Opłata przed voucherem nie zostanie zwrócona.",
+        "Przy zgłoszeniu przez WIPO zwrot za znaki i wzory to 50%, a nie 75%.",
+      ],
       fields: [
         {
           id: "voucherType",
@@ -42,7 +57,13 @@ export const smeFundDefinition: ApplicationDefinition = {
     {
       id: "dane-do-zwrotu",
       title: "Dane do zwrotu",
-      description: "Dane z wyciągu bankowego, który dołączasz do wniosku.",
+      intro: "Dane rachunku, na który przyjdzie zwrot. Przepisz je z wyciągu bankowego – to drugi z dwóch dokumentów wniosku.",
+      prepare: [
+        "Wyciąg bankowy z nazwą banku, właścicielem rachunku, IBAN i BIC.",
+      ],
+      tips: [
+        "IBAN to międzynarodowy numer rachunku, a BIC (SWIFT) to kod banku – oba znajdziesz na wyciągu albo w bankowości internetowej.",
+      ],
       fields: [
         { id: "bankName", type: "text", label: "Nazwa banku", required: true },
         { id: "accountHolder", type: "text", label: "Właściciel rachunku", required: true },

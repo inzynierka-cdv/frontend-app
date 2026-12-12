@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { criterionSource } from "../src/lib/application/criteria";
 import { definitionFor } from "../src/lib/application/match";
 import { newDraft } from "../src/lib/application/draft";
 import { draftKey } from "../src/lib/application/storage";
@@ -6,6 +7,7 @@ import { fieldError } from "../src/lib/application/validate";
 import mockCalls from "../src/lib/mocks/calls.json";
 import type { ApplicationField } from "../src/lib/schemas/application";
 import { mockBackend } from "./demo-backend";
+import { expectArrowOver, expectOnScreenAndOnTop, tooltipOf, watchHidden, moveFromTriggerOntoTooltip } from "./tooltip";
 
 const smartTitle = "Ścieżka SMART – projekty B+R przedsiębiorców";
 
@@ -33,7 +35,11 @@ function sampleValue(field: ApplicationField): string {
 }
 
 function completeSmartDraft() {
-  const call = mockCalls.data.find((c) => c.id === "demo-smart")!;
+  return completeDraft("demo-smart");
+}
+
+function completeDraft(callId: string) {
+  const call = mockCalls.data.find((c) => c.id === callId)!;
   const definition = definitionFor(call);
   const draft = newDraft(call.id, definition, { title: call.title, institution: call.institution, deadline: call.closesAt ?? call.deadline, url: call.url }, new Date());
   for (const field of definition.sections.flatMap((s) => s.fields)) {
@@ -164,18 +170,6 @@ test.describe("wniosek", () => {
   test("ostrzeżenie o efekcie zachęty", async ({ page }) => {
     await openSmart(page);
     await expect(page.getByText("W preferencjach zaznaczono, że projekt już się zaczął.")).toBeVisible();
-  });
-
-  test("podpowiedź komisji rozwija się przy polu", async ({ page }) => {
-    await openSmart(page);
-    const field = page.getByTestId("field-shortDescription");
-    const toggle = field.getByRole("button", { name: "Co ocenia komisja" });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await toggle.click();
-    await expect(field.getByText("Innowacyjność przedmiotu wdrożenia")).toBeVisible();
-    await expect(field.getByText(/inny nabór|naboru wdrożeniowego N9/)).toBeVisible();
-    await toggle.click();
-    await expect(field.getByText("Innowacyjność przedmiotu wdrożenia")).toHaveCount(0);
   });
 
   test("limit w słowach dla PhotonQBoost", async ({ page }) => {
@@ -462,6 +456,338 @@ test.describe("telefon i ciemny motyw", () => {
       .getByLabel("Tytuł projektu")
       .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
     expect(field[0]).not.toBe(field[1]);
+  });
+});
+
+const smartCriterion = {
+  name: "Innowacyjność przedmiotu wdrożenia",
+  caveat: "Kryteria naboru wdrożeniowego N9 tego samego programu. Dla naboru 003/26 nie ustalono.",
+};
+
+function criterionButton(page: Page, fieldId: string) {
+  return page.getByTestId(`field-${fieldId}`).getByRole("button", { name: "Co ocenia komisja" });
+}
+
+function layoutBoxes(page: Page) {
+  return page.locator("main input, main textarea, main select, main button, main [data-testid^=field-]").evaluateAll((els) =>
+    els
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round)),
+  );
+}
+
+async function hideNextDevBadge(page: Page) {
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+}
+
+async function placeTrigger(page: Page, trigger: Locator, where: "top" | "bottom") {
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = "100vh";
+  });
+  await trigger.evaluate((el, where) => {
+    const nav = document.querySelector('nav[aria-label="Główna"]')?.getBoundingClientRect();
+    const covered = nav && nav.top <= 0 && nav.height < innerHeight / 2 ? nav.bottom : 0;
+    const box = el.getBoundingClientRect();
+    const target = where === "top" ? covered + 8 : innerHeight - box.height - 8;
+    window.scrollBy(0, box.top - target);
+  }, where);
+}
+
+const longestCriteria = mockCalls.data
+  .flatMap((call) => {
+    const definition = definitionFor(call);
+    return definition.sections.flatMap((section) =>
+      section.fields.flatMap((field) => {
+        const criterion = definition.criteria.find((c) => c.id === field.criterion);
+        if (!criterion) return [];
+        const text = [criterion.name, criterion.scoring, criterion.description, criterionSource(criterion, definition)].join(" ");
+        return [{ callId: call.id, sectionId: section.id, fieldId: field.id, length: text.length }];
+      }),
+    );
+  })
+  .sort((a, b) => b.length - a.length)
+  .filter((item, index, all) => all.findIndex((other) => other.callId === item.callId) === index)
+  .slice(0, 3);
+
+test.describe("co ocenia komisja – dymek", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockBackend(page);
+  });
+
+  test("najechanie pokazuje dymek dopiero po 1 s, a zjechanie go chowa", async ({ page }) => {
+    await openSmart(page);
+    const button = criterionButton(page, "shortDescription");
+    const bubble = await tooltipOf(button);
+    await expect(bubble).toBeHidden();
+    await expect(bubble).toContainText(smartCriterion.name);
+    await expect(bubble).toContainText(smartCriterion.caveat);
+    await expect(button).not.toHaveAttribute("aria-expanded");
+
+    await button.hover();
+    await page.waitForTimeout(700);
+    await expect(bubble).toBeHidden();
+    await expect(bubble).toBeVisible({ timeout: 1000 });
+    await expect(page.getByRole("tooltip")).toContainText(smartCriterion.name);
+
+    await page.mouse.move(0, 0);
+    await expect(bubble).toBeHidden();
+  });
+
+  test("krótkie przejechanie nie pokazuje dymka, a przejście na dymek go nie chowa", async ({ page }) => {
+    await openSmart(page);
+    const button = criterionButton(page, "shortDescription");
+    const bubble = await tooltipOf(button);
+    await button.hover();
+    await page.waitForTimeout(500);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1000);
+    await expect(bubble).toBeHidden();
+
+    await button.hover();
+    await expect(bubble).toBeVisible();
+    const changes = await watchHidden(bubble);
+    await moveFromTriggerOntoTooltip(page, button, bubble);
+    await page.waitForTimeout(300);
+    await expect(bubble).toBeVisible();
+    expect(await changes()).toBe(0);
+  });
+
+  test("fokus z klawiatury pokazuje dymek od razu, Escape go chowa", async ({ page }) => {
+    await openSmart(page);
+    const field = page.getByTestId("field-shortDescription");
+    const button = criterionButton(page, "shortDescription");
+    const bubble = await tooltipOf(button);
+    await field.getByRole("textbox").focus();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await expect(bubble).toBeVisible({ timeout: 500 });
+
+    await page.keyboard.press("Escape");
+    await expect(bubble).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(bubble).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(bubble).toBeHidden();
+  });
+
+  test("dymek leży nad interfejsem, nie przesuwa pól, a strzałka wskazuje ikonę nad i pod nią", async ({ page }) => {
+    await openSmart(page);
+    const button = criterionButton(page, "shortDescription");
+    const bubble = await tooltipOf(button);
+    await placeTrigger(page, button, "bottom");
+    const before = await layoutBoxes(page);
+    for (const [where, side] of [["bottom", "above"], ["top", "below"]] as const) {
+      await placeTrigger(page, button, where);
+      await button.focus();
+      await expect(bubble).toBeVisible();
+      await expect(bubble).toHaveCSS("position", "fixed");
+      await expect(bubble).toHaveAttribute("data-side", side);
+      await expectOnScreenAndOnTop(page, bubble);
+      await expectArrowOver(bubble, button.locator("svg"));
+      expect(await layoutBoxes(page)).toEqual(before);
+      await button.blur();
+      await expect(bubble).toBeHidden();
+    }
+    expect(await layoutBoxes(page)).toEqual(before);
+    await expect(page.getByTestId("field-shortDescription").getByText(smartCriterion.name)).toBeHidden();
+  });
+});
+
+test.describe("co ocenia komisja – dotyk", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test.beforeEach(async ({ page }) => {
+    await mockBackend(page);
+  });
+
+  test("dotknięcie pokazuje dymek, kolejne chowa, dotknięcie obok też chowa", async ({ page }) => {
+    await openSmart(page);
+    const button = criterionButton(page, "shortDescription");
+    const bubble = await tooltipOf(button);
+    await button.scrollIntoViewIfNeeded();
+    const before = await layoutBoxes(page);
+    for (const visible of [true, false, true]) {
+      await button.tap();
+      if (visible) await expect(bubble).toBeVisible({ timeout: 500 });
+      else await expect(bubble).toBeHidden();
+    }
+    await expectOnScreenAndOnTop(page, bubble);
+    await expectArrowOver(bubble, button.locator("svg"));
+    expect(await layoutBoxes(page)).toEqual(before);
+
+    await page.getByRole("heading", { level: 2, name: "Informacje o projekcie" }).tap();
+    await expect(bubble).toBeHidden();
+  });
+});
+
+test.describe("co ocenia komisja – telefon 320 px", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+  test.beforeEach(async ({ page }) => {
+    await mockBackend(page);
+  });
+
+  for (const item of longestCriteria) {
+    test(`najdłuższe kryterium (${item.callId}, ${item.fieldId}) mieści się na ekranie nad i pod ikoną`, async ({ page }) => {
+      await page.goto(`/calls/${item.callId}/apply?krok=${item.sectionId}`);
+      await hideNextDevBadge(page);
+      const button = criterionButton(page, item.fieldId);
+      const bubble = await tooltipOf(button);
+      for (const [where, side] of [["bottom", "above"], ["top", "below"]] as const) {
+        await placeTrigger(page, button, where);
+        const before = await layoutBoxes(page);
+        await button.tap();
+        await expect(bubble).toBeVisible();
+        await expect(bubble).toHaveAttribute("data-side", side);
+        await expectOnScreenAndOnTop(page, bubble);
+        await expectArrowOver(bubble, button.locator("svg"));
+        const clipped = await bubble.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return [...el.querySelectorAll(":scope > span:not([aria-hidden])")].filter((line) => {
+            const r = line.getBoundingClientRect();
+            return r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
+          }).length;
+        });
+        expect(clipped).toBe(0);
+        expect(await layoutBoxes(page)).toEqual(before);
+        await button.tap();
+        await expect(bubble).toBeHidden();
+      }
+    });
+  }
+});
+
+const callsByDefinition = [
+  ...new Map(mockCalls.data.map((call) => [definitionFor(call).id, { callId: call.id, definition: definitionFor(call) }])).values(),
+];
+
+function stepGuide(page: Page) {
+  return page.getByTestId("step-guide");
+}
+
+test.describe("opisy kroków", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockBackend(page);
+  });
+
+  test("opis pod nagłówkiem ma 14 px i odstęp 4 px we wszystkich krokach, podsumowaniu i ekranie złożenia", async ({ page }) => {
+    const expected = { fontSize: "14px", lineHeight: "22.75px", marginTop: "4px" };
+    const style = (locator: Locator) =>
+      locator.evaluate((el) => {
+        const css = getComputedStyle(el);
+        return { fontSize: css.fontSize, lineHeight: css.lineHeight, marginTop: css.marginTop };
+      });
+    await seedDraft(page, completeSmartDraft());
+    const definition = definitionFor(mockCalls.data.find((c) => c.id === "demo-smart")!);
+    for (const step of [...definition.sections.map((s) => s.id), "podsumowanie"]) {
+      await page.goto(`/calls/demo-smart/apply?krok=${step}`);
+      const description = page.getByTestId("step-description");
+      await expect(description).toBeVisible();
+      expect(await style(description)).toEqual(expected);
+    }
+    await page.getByRole("button", { name: "Przejdź do złożenia" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toBeVisible();
+    const submit = page.getByTestId("step-description");
+    await expect(submit).toHaveText(definition.submit!.intro);
+    expect(await style(submit)).toEqual(expected);
+  });
+
+  for (const { callId, definition } of callsByDefinition) {
+    test(`każdy krok ${definition.id} ma wstęp i zwinięty blok „Jak dobrze wypełnić tę część”`, async ({ page }) => {
+      for (const section of definition.sections) {
+        await page.goto(`/calls/${callId}/apply?krok=${section.id}`);
+        await expect(page.getByRole("heading", { level: 2, name: section.title })).toBeVisible();
+        await expect(page.getByTestId("step-description")).toHaveText(section.intro!);
+        await expect(stepGuide(page)).not.toHaveAttribute("open");
+        await expect(stepGuide(page).locator("summary")).toContainText("Jak dobrze wypełnić tę część");
+      }
+      await page.goto(`/calls/${callId}/apply?krok=podsumowanie`);
+      await expect(page.getByTestId("step-description")).toHaveText(definition.summary!.intro);
+      await expect(stepGuide(page).locator("summary")).toContainText("Jak sprawdzić wniosek przed złożeniem");
+    });
+  }
+
+  test("blok rozwija się kliknięciem i klawiaturą, a na kolejnym kroku znów jest zwinięty", async ({ page }) => {
+    const definition = definitionFor(mockCalls.data.find((c) => c.id === "demo-smart")!);
+    const rynek = definition.sections.find((s) => s.id === "rynek")!;
+    await page.goto("/calls/demo-smart/apply?krok=rynek");
+    const guide = stepGuide(page);
+    const summary = guide.locator("summary");
+    await expect(guide.getByRole("heading", { level: 3, name: "Przygotuj" })).toBeHidden();
+
+    await summary.click();
+    await expect(guide).toHaveAttribute("open");
+    for (const name of ["Przygotuj", "Na co patrzą oceniający", "Wskazówki"]) {
+      await expect(guide.getByRole("heading", { level: 3, name })).toBeVisible();
+    }
+    for (const item of [...rynek.prepare!, ...rynek.reviewers!, ...rynek.tips!]) await expect(guide.getByText(item)).toBeVisible();
+
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(guide).not.toHaveAttribute("open");
+    await page.keyboard.press("Space");
+    await expect(guide).toHaveAttribute("open");
+
+    await page.getByRole("button", { name: /^Dalej:/ }).click();
+    await expect(page).toHaveURL(/krok=zespol-i-zasoby/);
+    await expect(stepGuide(page)).not.toHaveAttribute("open");
+  });
+
+  test("podsumowanie i ekran złożenia mają teksty zależne od systemu", async ({ page }) => {
+    await seedDraft(page, completeSmartDraft());
+    await page.goto("/calls/demo-smart/apply?krok=podsumowanie");
+    await stepGuide(page).locator("summary").click();
+    for (const name of ["Co sprawdzić", "Jak przebiega ocena", "Najczęstsze braki"]) {
+      await expect(stepGuide(page).getByRole("heading", { level: 3, name })).toBeVisible();
+    }
+    await expect(stepGuide(page)).toContainText("LSI liczy Enter jako znak");
+
+    await page.getByRole("button", { name: "Przejdź do złożenia" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toBeVisible();
+    await expect(page.getByTestId("step-description")).toContainText("LSI PARP");
+    const guide = stepGuide(page);
+    await expect(guide).not.toHaveAttribute("open");
+    await guide.locator("summary").click();
+    await expect(guide.getByRole("heading", { level: 3, name: "Przygotuj do wysyłki" })).toBeVisible();
+    await expect(guide).toContainText("zasady podpisu podaje regulamin naboru");
+    await expect(guide).toContainText("Nie zostawiaj wysyłki na ostatni dzień naboru.");
+  });
+
+  test("EIC przy złożeniu podaje zalecenie F&T o 48 godzinach zamiast ogólnej wskazówki", async ({ page }) => {
+    await seedDraft(page, completeDraft("demo-eic-accelerator"));
+    await page.goto("/calls/demo-eic-accelerator/apply?krok=podsumowanie");
+    await expect(page.getByTestId("step-description")).toContainText("Funding & Tenders Portal");
+    await page.getByRole("button", { name: "Przejdź do złożenia" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Gotowe do przeniesienia" })).toBeVisible();
+    const guide = stepGuide(page);
+    await guide.locator("summary").click();
+    await expect(guide).toContainText("Podręcznik portalu F&T zaleca składanie wniosku co najmniej 48 godzin przed zamknięciem naboru.");
+    await expect(guide).not.toContainText("ostatni dzień naboru");
+  });
+});
+
+test.describe("opisy kroków – telefon 320 px", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+  test.beforeEach(async ({ page }) => {
+    await mockBackend(page);
+  });
+
+  test("rozwinięty blok mieści się w szerokości ekranu i rozwija się dotknięciem", async ({ page }) => {
+    for (const step of ["wnioskodawca", "rynek", "podsumowanie"]) {
+      await page.goto(`/calls/demo-smart/apply?krok=${step}`);
+      const guide = stepGuide(page);
+      await guide.locator("summary").tap();
+      await expect(guide).toHaveAttribute("open");
+      const box = (await guide.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    }
   });
 });
 

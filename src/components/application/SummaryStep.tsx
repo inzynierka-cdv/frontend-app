@@ -8,17 +8,9 @@ import { missingFields } from "@/lib/application/progress";
 import AttachmentsToPrepare from "./AttachmentsToPrepare";
 import ExportButton from "./ExportButton";
 import StepCard from "./StepCard";
+import SummaryBlock from "./SummaryBlock";
 
 const EMPTY = "Uzupełnij to pole";
-
-function SummaryBlock({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
-      {children}
-    </section>
-  );
-}
 
 export default function SummaryStep({
   definition,
@@ -52,7 +44,8 @@ export default function SummaryStep({
   return (
     <StepCard
       title="Podsumowanie"
-      description={`Sprawdź braki${definition.attachments.length ? " i załączniki" : ""}. Ten ekran nic nie wysyła.`}
+      guide={definition.summary ?? { intro: `Sprawdź braki${definition.attachments.length ? " i załączniki" : ""}. Ten ekran nic nie wysyła.` }}
+      kind="summary"
       onBack={onBack}
       nextLabel="Przejdź do złożenia"
       onNext={submit}

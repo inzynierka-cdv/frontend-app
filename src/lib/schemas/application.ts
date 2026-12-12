@@ -64,10 +64,22 @@ export const attachmentSchema = z.object({
   maxSizeMb: z.number().positive().optional(),
 });
 
+const guideItems = z.array(z.string().min(1)).optional();
+
+export const stepGuideSchema = z.object({
+  intro: z.string().min(1),
+  prepare: guideItems,
+  reviewers: guideItems,
+  tips: guideItems,
+});
+
 export const sectionSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string(),
-  description: z.string().optional(),
+  intro: z.string().min(1).optional(),
+  prepare: guideItems,
+  reviewers: guideItems,
+  tips: guideItems,
   fields: z.array(fieldSchema).min(1),
 });
 
@@ -93,6 +105,8 @@ export const applicationDefinitionSchema = z
     }),
     criteriaNote: z.string().optional(),
     sources: z.array(sourceLinkSchema),
+    summary: stepGuideSchema.optional(),
+    submit: stepGuideSchema.optional(),
     sections: z.array(sectionSchema).min(1),
     criteria: z.array(criterionSchema),
     attachments: z.array(attachmentSchema),
@@ -160,6 +174,7 @@ export type ApplicationField = z.infer<typeof fieldSchema>;
 export type Criterion = z.infer<typeof criterionSchema>;
 export type Attachment = z.infer<typeof attachmentSchema>;
 export type Section = z.infer<typeof sectionSchema>;
+export type StepGuide = z.infer<typeof stepGuideSchema>;
 export type ApplicationDefinition = z.infer<typeof applicationDefinitionSchema>;
 export type DraftStatus = z.infer<typeof draftStatusSchema>;
 export type ApplicationDraft = z.infer<typeof applicationDraftSchema>;

@@ -1,4 +1,4 @@
-import type { ApplicationField, Section } from "@/lib/schemas/application";
+import type { ApplicationField, Section, StepGuide } from "@/lib/schemas/application";
 
 export const applicantFields: ApplicationField[] = [
   { id: "companyName", type: "text", label: "Nazwa wnioskodawcy", required: true, prefill: "company.name" },
@@ -21,11 +21,11 @@ export const applicantFields: ApplicationField[] = [
   { id: "contactEmail", type: "text", label: "E-mail osoby do kontaktu", required: true, prefill: "account.email" },
 ];
 
-export function applicantSection(extra: ApplicationField[] = []): Section {
+export function applicantSection(guide: StepGuide, extra: ApplicationField[] = []): Section {
   return {
     id: "wnioskodawca",
     title: "Wnioskodawca",
-    description: "Dane firmy z profilu. Sprawdź je z dokumentami rejestrowymi.",
+    ...guide,
     fields: [...applicantFields, ...extra],
   };
 }

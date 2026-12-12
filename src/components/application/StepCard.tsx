@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { Card } from "@/components/ui/Card";
+import type { GuideContent, GuideKind } from "@/lib/application/guide";
+import StepHeader from "./StepHeader";
 
 export default function StepCard({
   title,
-  description,
+  guide,
+  kind = "section",
   children,
   backLabel,
   onBack,
@@ -13,7 +16,8 @@ export default function StepCard({
   onNext,
 }: {
   title: string;
-  description?: ReactNode;
+  guide?: GuideContent;
+  kind?: GuideKind;
   children: ReactNode;
   backLabel?: string;
   onBack?: () => void;
@@ -22,10 +26,7 @@ export default function StepCard({
 }) {
   return (
     <Card>
-      <div className="px-5 pt-6 sm:px-7">
-        <h2 className="font-serif text-2xl font-medium tracking-tight text-balance text-ink">{title}</h2>
-        {description && <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-pretty text-ink-muted">{description}</p>}
-      </div>
+      <StepHeader title={title} guide={guide} kind={kind} />
       <div className="flex flex-col gap-7 px-5 py-6 sm:px-7">{children}</div>
       {(onBack || onNext) && (
         <div className="flex flex-col-reverse gap-3 rounded-b-card border-t border-line bg-surface-muted px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-3">

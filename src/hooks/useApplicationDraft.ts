@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { create } from "zustand";
 import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/application";
 import {
   markReady as markDraftReady,
@@ -11,30 +10,10 @@ import {
   setAnswer as setDraftAnswer,
 } from "@/lib/application/draft";
 import { applyPrefill, restorePrefill, type PrefillContext } from "@/lib/application/prefill";
-import { loadDraft, saveDraft } from "@/lib/application/storage";
-
-export type SaveState = "idle" | "saved" | "error";
-
-type Entry = { draft: ApplicationDraft | null; corrupt: boolean; saveState: SaveState };
-
-type DraftStore = {
-  entries: Record<string, Entry>;
-  put: (key: string, entry: Partial<Entry>) => void;
-};
-
-const emptyEntry: Entry = { draft: null, corrupt: false, saveState: "idle" };
-
-const useDraftStore = create<DraftStore>()((set) => ({
-  entries: {},
-  put: (key, entry) =>
-    set((state) => ({ entries: { ...state.entries, [key]: { ...(state.entries[key] ?? emptyEntry), ...entry } } })),
-}));
+import { readStoredDraft, saveDraft } from "@/lib/application/storage";
+import { emptyDraftEntry, useDraftStore } from "@/hooks/useDraftStore";
 
 const SAVE_DELAY = 500;
-
-export function readStoredDraft(userId: string, callId: string) {
-  return typeof window === "undefined" ? { draft: null, corrupt: false } : loadDraft(window.localStorage, userId, callId);
-}
 
 export function useApplicationDraft({
   userId,
@@ -50,7 +29,7 @@ export function useApplicationDraft({
   prefill: PrefillContext | null;
 }) {
   const key = `${userId}:${callId}`;
-  const entry = useDraftStore((state) => state.entries[key]) ?? emptyEntry;
+  const entry = useDraftStore((state) => state.entries[key]) ?? emptyDraftEntry;
   const put = useDraftStore((state) => state.put);
   const draft = entry.draft;
 

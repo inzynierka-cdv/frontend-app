@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import type { ApplicationDefinition, PrefillSource, Section } from "@/lib/schemas/application";
+import { criterionSource } from "@/lib/application/criteria";
 import ApplicationField from "./ApplicationField";
 import StepCard from "./StepCard";
 
@@ -35,18 +36,22 @@ export default function SectionStep({
   }, [section.id]);
 
   return (
-    <StepCard title={section.title} description={section.description} onBack={onBack} nextLabel={nextLabel} onNext={onNext}>
-      {section.fields.map((field) => (
-        <ApplicationField
-          key={field.id}
-          field={field}
-          answers={answers}
-          criterion={definition.criteria.find((c) => c.id === field.criterion)}
-          prefill={prefillOf(field.id)}
-          onChange={(value) => onChange(field.id, value)}
-          onRestore={() => onRestore(field.id)}
-        />
-      ))}
+    <StepCard title={section.title} guide={section} onBack={onBack} nextLabel={nextLabel} onNext={onNext}>
+      {section.fields.map((field) => {
+        const criterion = definition.criteria.find((c) => c.id === field.criterion);
+        return (
+          <ApplicationField
+            key={field.id}
+            field={field}
+            answers={answers}
+            criterion={criterion}
+            criterionSource={criterion ? criterionSource(criterion, definition) : null}
+            prefill={prefillOf(field.id)}
+            onChange={(value) => onChange(field.id, value)}
+            onRestore={() => onRestore(field.id)}
+          />
+        );
+      })}
     </StepCard>
   );
 }

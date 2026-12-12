@@ -8,7 +8,7 @@ import { cx } from "@/components/ui/cx";
 import type { ApplicationField as Field, Criterion, PrefillSource } from "@/lib/schemas/application";
 import { limitLabel, measure } from "@/lib/application/count";
 import { fieldError } from "@/lib/application/validate";
-import { CriterionPanel, CriterionToggle, useCriterionHint } from "./CriterionHint";
+import CriterionTooltip from "./CriterionTooltip";
 import PrefillBadge from "./PrefillBadge";
 
 const yesNo = [
@@ -20,6 +20,7 @@ export default function ApplicationField({
   field,
   answers,
   criterion,
+  criterionSource,
   prefill,
   onChange,
   onRestore,
@@ -27,12 +28,12 @@ export default function ApplicationField({
   field: Field;
   answers: Record<string, string>;
   criterion?: Criterion;
+  criterionSource?: string | null;
   prefill: { source: PrefillSource; state: "source" | "changed" } | null;
   onChange: (value: string) => void;
   onRestore: () => void;
 }) {
   const id = useId();
-  const hint = useCriterionHint();
   const [touched, setTouched] = useState(false);
   const value = answers[field.id] ?? "";
   const error = fieldError(field, answers);
@@ -102,7 +103,7 @@ export default function ApplicationField({
       {control}
       {(criterion || m) && (
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          {criterion ? <CriterionToggle id={hint.id} open={hint.open} onToggle={hint.toggle} /> : <span />}
+          {criterion ? <CriterionTooltip criterion={criterion} source={criterionSource ?? null} /> : <span />}
           {m && (
             <p
               id={`${id}-count`}
@@ -113,7 +114,6 @@ export default function ApplicationField({
           )}
         </div>
       )}
-      {criterion && hint.open && <CriterionPanel id={hint.id} criterion={criterion} />}
       {visibleError && <FieldError id={`${id}-error`}>{visibleError}</FieldError>}
     </div>
   );

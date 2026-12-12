@@ -5,6 +5,7 @@ import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/appl
 import { formatDeadlineDate } from "@/lib/application/deadline";
 import { isGeneric, submissionFor } from "@/lib/application/match";
 import ExportButton from "./ExportButton";
+import StepHeader from "./StepHeader";
 
 export default function SubmitScreen({
   definition,
@@ -30,15 +31,16 @@ export default function SubmitScreen({
 
   return (
     <Card>
-      <div className="px-5 pt-6 sm:px-7">
-        <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success">
-          <Icon name="check" className="size-5" />
-        </span>
-        <h2 className="mt-4 font-serif text-2xl font-medium tracking-tight text-balance text-ink">Gotowe do przeniesienia</h2>
-        <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-pretty text-ink-muted">
-          Wniosek składasz przez {system}. Grantoo nic nie wysyła.
-        </p>
-      </div>
+      <StepHeader
+        title="Gotowe do przeniesienia"
+        guide={definition.submit ?? { intro: `Wniosek składasz przez ${system}. Grantoo nic nie wysyła.` }}
+        kind="submit"
+        icon={
+          <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success">
+            <Icon name="check" className="size-5" />
+          </span>
+        }
+      />
       <ol className="flex flex-col gap-4 px-5 py-6 sm:px-7">
         {steps.map((text, index) => (
           <li key={text} className="flex gap-3 text-[15px] leading-relaxed text-ink">

@@ -5,6 +5,8 @@ import { fieldError } from "./validate";
 
 export type StepNote = { tone: "done" | "todo" | "missing" | "danger"; text: string };
 
+export type StepItem = { id: string; title: string; note: StepNote };
+
 export const ATTACHMENTS_STEP = "zalaczniki";
 export const SUMMARY_STEP = "podsumowanie";
 export const SUBMIT_STEP = "zlozenie";

@@ -35,3 +35,7 @@ export function saveDraft(storage: Pick<Storage, "setItem">, userId: string, dra
     return false;
   }
 }
+
+export function readStoredDraft(userId: string, callId: string): { draft: ApplicationDraft | null; corrupt: boolean } {
+  return typeof window === "undefined" ? { draft: null, corrupt: false } : loadDraft(window.localStorage, userId, callId);
+}

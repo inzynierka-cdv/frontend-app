@@ -1,6 +1,6 @@
 import Badge from "@/components/ui/Badge";
 import Icon from "@/components/ui/Icon";
-import type { SaveState } from "@/hooks/useApplicationDraft";
+import type { SaveState } from "@/hooks/useDraftStore";
 import { deadlineInfo, formatDeadlineDate } from "@/lib/application/deadline";
 import { plural } from "@/lib/application/plural";
 

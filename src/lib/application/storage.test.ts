@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyDraft } from "./fixtures/context";
-import { draftKey, loadDraft, saveDraft } from "./storage";
+import { draftKey, loadDraft, readStoredDraft, saveDraft } from "./storage";
 
 function memory(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -52,5 +52,11 @@ describe("saveDraft", () => {
   it("zwraca false przy przepełnieniu", () => {
     const full = { setItem: () => { throw new DOMException("full", "QuotaExceededError"); } };
     expect(saveDraft(full, "u1", emptyDraft())).toBe(false);
+  });
+});
+
+describe("readStoredDraft", () => {
+  it("bez przeglądarki nie ma szkicu ani błędu", () => {
+    expect(readStoredDraft("u1", "c1")).toEqual({ draft: null, corrupt: false });
   });
 });

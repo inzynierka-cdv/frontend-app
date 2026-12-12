@@ -1,5 +1,6 @@
 import type { ApplicationDefinition } from "@/lib/schemas/application";
 import { applicantSection } from "./common";
+import { applicantGuide, submitGuides, summaryGuide } from "./guides";
 
 const scoring = "Short proposal: GO/NO GO. Full proposal: 0–5 pkt, minimum 4 i łącznie 13 z 15";
 
@@ -18,12 +19,30 @@ export const eicAcceleratorDefinition: ApplicationDefinition = {
     },
     { label: "Strona EIC Accelerator", url: "https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en" },
   ],
+  summary: summaryGuide("Funding & Tenders Portal", { incentiveEffect: false }, {
+    reviewers: ["Short proposal dostaje ocenę GO albo NO GO. Po pozytywnej ocenie składasz full proposal, a potem jest rozmowa z jury."],
+    tips: ["Przekroczony limit – formularz 12 stron, pitch deck 10 slajdów, wideo 3 minuty."],
+  }),
+  submit: submitGuides.fundingTenders,
   sections: [
-    applicantSection(),
+    applicantSection(applicantGuide()),
     {
       id: "innowacja",
       title: "Innowacja i finansowanie",
-      description: "Dane do short proposal. Short proposal można złożyć w dowolnym momencie.",
+      intro: "Dane do short proposal – pierwszego, krótkiego etapu EIC Accelerator, który można złożyć w dowolnym momencie. Komisja Europejska sprawdza na nim, czy technologia jest przełomowa i czy firma potrzebuje wsparcia UE.",
+      prepare: [
+        "Poziom gotowości technologii (TRL) – wymagane jest ukończone TRL 5.",
+        "Informacje o ochronie własności intelektualnej (IP): patenty, zgłoszenia, licencje.",
+        "Dane o rynku i udziale, jaki chcesz zdobyć.",
+        "Informacje o rozmowach z inwestorami – oceniający patrzą na trakcję, czyli zainteresowanie inwestorów.",
+      ],
+      reviewers: [
+        "Short proposal dostaje ocenę GO albo NO GO w trzech kryteriach: Excellence, Impact oraz ryzyko, realizacja i potrzeba wsparcia UE.",
+      ],
+      tips: [
+        "Grant musi być niższy niż 2,5 mln EUR; inwestycja EIC w udziały (equity) to 1–10 mln EUR.",
+        "Po pozytywnym short proposal składasz full proposal: ocena 0–5, co najmniej 4 na każde kryterium i 13 z 15 łącznie. Potem rozmowa z jury: 10 minut prezentacji i 35 minut pytań.",
+      ],
       fields: [
         { id: "title", type: "text", label: "Nazwa projektu", required: true },
         {
@@ -64,7 +83,20 @@ export const eicAcceleratorDefinition: ApplicationDefinition = {
     {
       id: "dokumenty",
       title: "Dokumenty short proposal",
-      description: "Przygotowujesz je poza Grantoo i wgrywasz w portalu.",
+      intro: "Short proposal to trzy pliki: formularz, pitch deck i wideo. Przygotowujesz je poza Grantoo i wgrywasz w portalu.",
+      prepare: [
+        "Formularz short proposal – maksymalnie 12 stron.",
+        "Pitch deck – maksymalnie 10 slajdów.",
+        "Wideo – do 3 minut, występuje do 3 osób z zespołu.",
+      ],
+      reviewers: [
+        "Ocena GO/NO GO dotyczy całego short proposal – formularza, pitch decku i wideo razem.",
+      ],
+      tips: [
+        "W EIC liczą się strony, slajdy i minuty, nie znaki.",
+        "W full proposal dojdą: nowy pitch deck, dane finansowe i cap table (tabela udziałowców), tabela budżetu ryczałtowego, plan wdrożenia z kamieniami milowymi, analiza FTO (czy nie naruszasz cudzych praw IP), listy intencyjne i CV kluczowych osób.",
+        "Limit stron full proposal: 50 w szablonie 2024; komunikaty z 2026 mówią o 20 stronach – sprawdź w aktualnym szablonie.",
+      ],
       fields: [
         { id: "shortProposal", type: "document", label: "Formularz short proposal", required: false, attachment: "short-proposal", pages: 12 },
         { id: "pitchDeck", type: "document", label: "Pitch deck", required: false, attachment: "pitch-deck", help: "Maksymalnie 10 slajdów" },
