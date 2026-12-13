@@ -4,7 +4,7 @@ import { definitionFor } from "../src/lib/application/match";
 import { newDraft } from "../src/lib/application/draft";
 import { draftKey } from "../src/lib/application/storage";
 import { fieldError } from "../src/lib/application/validate";
-import mockCalls from "../src/lib/mocks/calls.json";
+import mockCalls from "./fixtures/calls.json";
 import type { ApplicationField } from "../src/lib/schemas/application";
 import { mockBackend } from "./demo-backend";
 import { expectArrowOver, expectOnScreenAndOnTop, tooltipOf, watchHidden, moveFromTriggerOntoTooltip } from "./tooltip";

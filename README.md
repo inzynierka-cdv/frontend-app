@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# frontend-app
 
-## Getting Started
+Aplikacja webowa (Next.js 16, React 19). Użytkownik może w niej:
+- zarejestrować się i zalogować;
+- wypełnić profil firmy i preferencje projektu;
+- przeglądać nabory dopasowane do firmy;
+- prowadzić shortlistę;
+- przejść przez kreator wniosku o dotację.
 
-First, run the development server:
+Dane pochodzą z `backend-api`.
+
+## Uruchomienie
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Aplikacja działa pod http://localhost:3000 i oczekuje backendu pod http://localhost:8080 (`docker compose up` w `backend-api`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Zmienne (w `.env.local`, wartości wchodzą do kodu przy buildzie):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Zmienna | Domyślnie | Co |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8080` (w obrazie Dockera `/api`) | adres backendu |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | puste | logowanie przez Google (puste = przycisk ukryty) |
+| `NEXT_PUBLIC_USE_MOCKS` | `false` | mock wyszukiwania firm |
 
-## Learn More
+Nabory pochodzą z backendu (`/calls`). Definicje formularzy wniosków są na razie mockiem (`src/lib/mocks/applications`).
 
-To learn more about Next.js, take a look at the following resources:
+## Testy i jakość
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test            # testy jednostkowe (vitest)
+npm run test:e2e    # Playwright, backend mockowany w e2e/demo-backend.ts (nabory: e2e/fixtures/calls.json)
+npm run lint
+npm run build       # build produkcyjny, wykrywa też błędy prerenderu
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Typy API: `npm run api:gen` (wymaga działającego backendu) generuje `src/api/generated/schema.ts`.
 
-## Deploy on Vercel
+## Wdrożenie
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Push na `main` buduje obraz (`Dockerfile`, Next.js `standalone`) i wdraża go na `vm-api` (wspólny workflow z repo
+`deploy`). Na produkcji nginx serwuje frontend pod `/`, a backend pod `/api/` na tym samym hoście.

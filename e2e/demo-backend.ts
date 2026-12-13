@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import calls from "./fixtures/calls.json";
 import company from "./fixtures/company.json";
 import preferences from "./fixtures/preferences.json";
 
@@ -18,9 +19,20 @@ export async function mockBackend(page: Page, { loggedIn = true } = {}) {
   await page.route("http://localhost:8080/**", (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    const [resource, id] = new URL(request.url()).pathname.split("/").filter(Boolean);
+    const url = new URL(request.url());
+    const [resource, id] = url.pathname.split("/").filter(Boolean);
     if (!loggedIn) return route.fulfill({ status: 401, headers: cors, json: { detail: "Zaloguj się" } });
     if (failing.has(resource)) return route.fulfill({ status: 503, headers: cors, json: { detail: "Service Unavailable" } });
+    if (resource === "calls") {
+      if (id) {
+        const call = calls.data.find((c) => c.id === decodeURIComponent(id));
+        return route.fulfill(call ? { headers: cors, json: call } : { status: 404, headers: cors, json: {} });
+      }
+      // Only the search box filters here; the backend filters by region, PKD etc. as well
+      const q = (url.searchParams.get("q") ?? "").toLowerCase();
+      const data = calls.data.filter((c) => c.title.toLowerCase().includes(q));
+      return route.fulfill({ headers: cors, json: { ...calls, data, total: data.length } });
+    }
     if (resource === "shortlist" && request.method() === "PUT") {
       const item = { callId: id, status: "SAVED", starred: false, ...shortlist.get(id), ...request.postDataJSON(), updatedAt: new Date().toISOString() };
       shortlist.set(id, item);
