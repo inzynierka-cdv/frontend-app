@@ -23,7 +23,7 @@ Zmienne (w `.env.local`, wartości wchodzą do kodu przy buildzie):
 | Zmienna | Domyślnie | Co |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8080` (w obrazie Dockera `/api`) | adres backendu |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | puste | logowanie przez Google (puste = przycisk ukryty) |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | puste | logowanie przez Google (puste = przycisk ukryty); w CI ze zmiennej Actions `GOOGLE_CLIENT_ID` |
 | `NEXT_PUBLIC_USE_MOCKS` | `false` | mock wyszukiwania firm |
 
 Nabory pochodzą z backendu (`/calls`). Definicje formularzy wniosków są na razie mockiem (`src/lib/mocks/applications`).
