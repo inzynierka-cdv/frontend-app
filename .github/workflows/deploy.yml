@@ -17,3 +17,7 @@ jobs:
     with:
       app: frontend
       vm: api
+      # NEXT_PUBLIC_* wchodza do kodu przy buildzie. Client ID Google nie jest sekretem (i tak trafia do
+      # przegladarki), wiec to zmienna Actions (Settings -> Variables), nie secret. Pusta = przycisk Google ukryty.
+      build_args: |
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}

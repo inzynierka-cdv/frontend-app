@@ -48,7 +48,7 @@ npm run api:gen       # regenerate src/api/generated/schema.ts from a running ba
 - **`cacheComponents` prerenders pages at build time.** A client component that reads `useParams` / `useSearchParams` must sit inside `<Suspense>`, or `next build` fails (it works in `next dev`).
 - **`NEXT_PUBLIC_*` values are baked in at build time.** In Docker they are build args, so changing them needs a new image:
   - `NEXT_PUBLIC_API_URL` defaults to `http://localhost:8080` in dev and to `/api` in the image;
-  - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is empty, so the Google button is hidden.
+  - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is empty by default, so the Google button is hidden. In CI `.github/workflows/deploy.yml` passes it as a build arg from the Actions variable `GOOGLE_CLIENT_ID` (through the `build_args` input of the shared `build-deploy.yml`). It must equal the backend's `GOOGLE_CLIENT_ID`.
   
   `http.ts` resolves a relative `API_BASE` against `window.location.origin`.
 - **The activity profile taxonomy** (`activityProfileLabels`) is duplicated in `backend-api` (`app/companies/activity.py`) and `loader-api`. Change all three together. The same goes for `ai_fields`, the offer fields filled in by the LLM, which the UI marks with an asterisk.
