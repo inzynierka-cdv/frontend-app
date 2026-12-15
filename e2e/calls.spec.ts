@@ -46,7 +46,7 @@ test("gwiazdka przy wartości z AI pokazuje tooltip", async ({ page }) => {
   const tooltip = page.getByRole("tooltip", { name: /AI/ }).filter({ visible: true });
   await mark.hover();
   await expect(tooltip).toBeVisible();
-  await expect(tooltip).toContainText(/(wyodrębniła|oszacowała) AI/);
+  await expect(tooltip).toContainText(/(wyodrębniła|oszacowała) AI|AI odczytała/);
   await expect(mark).toHaveAccessibleDescription(/AI/);
 
   await page.keyboard.press("Escape");

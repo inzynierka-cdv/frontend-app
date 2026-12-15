@@ -2,15 +2,27 @@
 
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys } from "@/api";
-import { preferencesSchema, type Preferences } from "@/lib/schemas/preferences";
-import { supportFormLabels, themeLabels, voivodeships } from "@/lib/labels";
+import type { ProjectSuggestion } from "@/api/clients/preferences";
+import { preferencesSchema, projectDetailDefaults, type Preferences } from "@/lib/schemas/preferences";
+import {
+  costTypeLabels,
+  partnersLabels,
+  rdScopeLabels,
+  specialisationLabels,
+  supportFormLabels,
+  themeLabels,
+  voivodeships,
+} from "@/lib/labels";
 import Field, { FieldSet } from "@/components/form/Field";
 import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
 import SubmittedData from "@/components/form/SubmittedData";
+import TerytPicker from "@/components/form/TerytPicker";
+import ProjectSuggestions from "@/components/preferences/ProjectSuggestions";
 import TriStateField from "@/components/preferences/TriStateField";
+import { applySuggestion } from "@/components/preferences/applySuggestion";
 import PageHeader from "@/components/ui/PageHeader";
 import { Input, Select, Textarea } from "@/components/ui/controls";
 import { ChoiceChip } from "@/components/ui/choice";
@@ -34,7 +46,11 @@ const defaults: Preferences = {
   recoveryOrderPending: "UNKNOWN",
   taxOrZusArrears: "UNKNOWN",
   sanctionsLinks: "UNKNOWN",
+  ...projectDetailDefaults,
 };
+
+// Lines of business where calls for farmers apply
+const FARMING = ["AGRICULTURE", "LIVESTOCK"];
 
 const toNumber = (value: string) => (value === "" ? undefined : Number(value));
 
@@ -48,15 +64,30 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
 
   const form = useForm<Preferences>({
     resolver: zodResolver(preferencesSchema),
-    defaultValues: initial ?? defaults,
+    defaultValues: initial ? { ...defaults, ...initial } : defaults,
   });
   const { register, handleSubmit, formState: { errors } } = form;
 
-  const alreadyStarted = useWatch({ control: form.control, name: "alreadyStarted" });
-  const [amountMin, amountMax, deMinimis] = useWatch({
+  const company = useQuery({ queryKey: queryKeys.companies.me, queryFn: () => api.companies.get() });
+
+  const [alreadyStarted, description, projectTeryt, rdScope, partners, farmer] = useWatch({
     control: form.control,
-    name: ["amountMinPln", "amountMaxPln", "deMinimisLast3YearsEur"],
+    name: ["alreadyStarted", "projectDescription", "projectTeryt", "rdScope", "partners", "farmer"],
   });
+  const [amountMin, amountMax, deMinimis, totalCost] = useWatch({
+    control: form.control,
+    name: ["amountMinPln", "amountMaxPln", "deMinimisLast3YearsEur", "projectTotalCostPln"],
+  });
+
+  const farming = (company.data?.activityProfiles ?? []).some((p) => FARMING.includes(p));
+  const showFarmer = farming || farmer !== "UNKNOWN";
+
+  function acceptSuggestion(suggestion: ProjectSuggestion) {
+    const next = applySuggestion(form.getValues(), suggestion);
+    for (const key of ["themes", "costTypes", "specialisations", "rdScope"] as const) {
+      form.setValue(key, next[key] as never, { shouldDirty: true, shouldValidate: key === "themes" });
+    }
+  }
 
   const save = useMutation({
     mutationFn: (values: Preferences) => api.preferences.save(values),
@@ -72,13 +103,16 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
 
       <FormSection title="Twój projekt" description="Czego dotyczy projekt i gdzie będzie realizowany.">
         <div className={rows}>
-          <Field
-            label="Czego dotyczy projekt? (opcjonalnie)"
-            hint="Kilka zdań wystarczy – do 2000 znaków."
-            error={errors.projectDescription?.message}
-          >
-            <Textarea rows={4} {...register("projectDescription")} />
-          </Field>
+          <div className="flex flex-col gap-3">
+            <Field
+              label="Czego dotyczy projekt? (opcjonalnie)"
+              hint="Kilka zdań wystarczy – do 2000 znaków."
+              error={errors.projectDescription?.message}
+            >
+              <Textarea rows={4} {...register("projectDescription")} />
+            </Field>
+            <ProjectSuggestions description={description ?? ""} onAccept={acceptSuggestion} />
+          </div>
 
           <FieldSet legend="Obszary projektu" error={errors.themes?.message}>
             <div className={chips}>
@@ -88,10 +122,9 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
             </div>
           </FieldSet>
 
-          <div>
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
             <Field
               label="Województwo realizacji projektu"
-              className="sm:max-w-sm"
               hint="Może być inne niż siedziba firmy."
               error={errors.projectVoivodeship?.message}
             >
@@ -102,7 +135,40 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
                 ))}
               </Select>
             </Field>
+            <Field
+              label="PKD projektu (opcjonalnie)"
+              hint="Puste = główne PKD firmy."
+              why="Nabory często wykluczają wybrane branże, np. produkcję tytoniu czy hazard. Sprawdzamy PKD działalności, której dotyczy projekt."
+              error={errors.projectPkd?.message}
+            >
+              <Input placeholder="np. 62.01.Z" {...register("projectPkd")} />
+            </Field>
           </div>
+
+          <Field
+            label="Gmina realizacji projektu (opcjonalnie)"
+            hint="Puste = gmina siedziby firmy."
+            why="Część naborów jest tylko dla wybranych powiatów lub gmin, np. obszarów Sprawiedliwej Transformacji. Od gminy zależy też maksymalna intensywność pomocy regionalnej."
+            error={errors.projectTeryt?.message}
+          >
+            <TerytPicker
+              value={projectTeryt ?? ""}
+              emptyLabel="siedziba firmy"
+              onChange={(code) => form.setValue("projectTeryt", code, { shouldDirty: true, shouldValidate: true })}
+            />
+          </Field>
+
+          <FieldSet
+            legend="Na co wydasz pieniądze (opcjonalnie)"
+            hint="Nabór finansuje tylko wybrane rodzaje wydatków – te, które pasują, podniosą nabór na liście."
+            error={errors.costTypes?.message}
+          >
+            <div className={chips}>
+              {Object.entries(costTypeLabels).map(([value, label]) => (
+                <ChoiceChip key={value} value={value} label={label} {...register("costTypes")} />
+              ))}
+            </div>
+          </FieldSet>
         </div>
       </FormSection>
 
@@ -125,6 +191,19 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
               error={errors.amountMaxPln?.message}
             >
               <Input type="number" suffix="PLN" {...register("amountMaxPln", { setValueAs: toNumber })} />
+            </Field>
+          </div>
+
+          <div>
+            <Field
+              label="Koszty kwalifikowalne projektu (opcjonalnie)"
+              className="sm:max-w-sm"
+              hint="Cały budżet projektu, nie tylko dotacja."
+              why="Nabory mają minimalną i maksymalną wartość projektu. Z kosztów i intensywności pomocy policzymy też, ile dofinansowania możesz dostać."
+              note={formatInputAmount(totalCost, "PLN")}
+              error={errors.projectTotalCostPln?.message}
+            >
+              <Input type="number" suffix="PLN" {...register("projectTotalCostPln", { setValueAs: toNumber })} />
             </Field>
           </div>
 
@@ -188,6 +267,75 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
       </FormSection>
 
       <FormSection
+        title="Innowacyjność i partnerzy"
+        description="Wiele naborów wymaga prac B+R, konsorcjum albo zgodności z inteligentną specjalizacją. Wszystko opcjonalne."
+      >
+        <div className={rows}>
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+            <Field label="Prace badawczo-rozwojowe (opcjonalnie)" error={errors.rdScope?.message}>
+              <Select {...register("rdScope")}>
+                <option value="">— nie wiem —</option>
+                {Object.entries(rdScopeLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </Select>
+            </Field>
+            {(rdScope === "RD_WORKS" || rdScope === "RD_IMPLEMENTATION") && (
+              <Field
+                label="Poziom gotowości technologicznej TRL (opcjonalnie)"
+                hint="Od 1 (badania podstawowe) do 9 (gotowy produkt)."
+                why="Nabory B+R często wymagają, by technologia miała co najmniej określony poziom TRL."
+                error={errors.trl?.message}
+              >
+                <Input type="number" min={1} max={9} {...register("trl", { setValueAs: toNumber })} />
+              </Field>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <Field
+              label="Z kim realizujesz projekt? (opcjonalnie)"
+              className="sm:max-w-sm"
+              error={errors.partners?.message}
+            >
+              <Select {...register("partners")}>
+                <option value="">— nie wiem —</option>
+                {Object.entries(partnersLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </Select>
+            </Field>
+            {partners !== "NO" && (
+              <TriStateField
+                label="Czy wśród partnerów będzie uczelnia lub instytut badawczy?"
+                registration={register("researchPartner")}
+                error={errors.researchPartner?.message}
+              />
+            )}
+          </div>
+
+          <FieldSet
+            legend="Krajowe inteligentne specjalizacje (opcjonalnie)"
+            hint="Zaznacz KIS, w które wpisuje się projekt. Nabory B+R i innowacyjne często tego wymagają."
+            error={errors.specialisations?.message}
+          >
+            <div className={chips}>
+              {Object.entries(specialisationLabels).map(([value, label]) => (
+                <ChoiceChip key={value} value={value} label={`${value}: ${label}`} {...register("specialisations")} />
+              ))}
+            </div>
+          </FieldSet>
+
+          <TriStateField
+            label="Czy projekt wpisuje się w regionalną inteligentną specjalizację (RIS) województwa realizacji?"
+            hint="Listę RIS znajdziesz w strategii innowacji województwa."
+            registration={register("risFit")}
+            error={errors.risFit?.message}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
         title="Sytuacja firmy"
         description="Warunki, które w regulaminach naborów często wykluczają z udziału."
       >
@@ -196,7 +344,7 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
             <Field
               label="Pomoc de minimis z ostatnich 3 lat (opcjonalnie)"
               className="sm:max-w-sm"
-              hint="Limit to 300 000 EUR. Kwotę znajdziesz w zaświadczeniach o pomocy de minimis."
+              hint="Limit to 300 000 EUR. Kwotę znajdziesz w zaświadczeniach o pomocy de minimis."
               note={formatInputAmount(deMinimis, "EUR")}
               error={errors.deMinimisLast3YearsEur?.message}
             >
@@ -207,6 +355,15 @@ export default function PreferencesForm({ initial }: { initial: Preferences | nu
               />
             </Field>
           </div>
+
+          {showFarmer && (
+            <TriStateField
+              label="Czy jesteś rolnikiem prowadzącym gospodarstwo rolne?"
+              hint="Część naborów jest tylko dla rolników, np. z ubezpieczeniem w KRUS lub numerem producenta rolnego."
+              registration={register("farmer")}
+              error={errors.farmer?.message}
+            />
+          )}
 
           <TriStateField
             label="Czy firma jest w trudnej sytuacji finansowej?"

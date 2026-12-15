@@ -17,6 +17,9 @@ export const matchReasonSchema = z.object({
   outcome: z.enum(["PASS", "FAIL", "UNKNOWN", "INFO"]),
   strictness: z.enum(["hard", "soft"]),
   message: z.string(),
+  // The sentence of the regulamin or the criteria the call's fact was quoted from, and that document's address
+  evidence: z.string().nullable().optional(),
+  documentUrl: z.string().nullable().optional(),
 });
 
 // Fields whose value AI extracted from the call's text; "amount" covers amountMin, amountMax and currency
@@ -30,9 +33,13 @@ export const aiFieldSchema = z.enum([
   "activityProfiles",
   "themes",
   "groups",
+  "beneficiaries",
+  "costTypes",
+  "areas",
 ]);
-// "llm": read from the text, "inferred": guessed from the description because the call does not say
-export const aiKindSchema = z.enum(["llm", "inferred"]);
+// "document": quoted from the regulamin or the criteria, "llm": read from the call's text,
+// "inferred": guessed from the description because the call does not say
+export const aiKindSchema = z.enum(["document", "llm", "inferred"]);
 
 export const callSchema = z.object({
   id: z.string(),
@@ -68,6 +75,22 @@ export const callPageSchema = z.object({
 
 export const callStatusSchema = z.enum(["announced", "open", "closed", "unknown"]);
 
+// How applications are chosen; "non_competitive": the applicant is named in advance
+export const selectionModeSchema = z.enum(["competitive", "non_competitive", "rolling"]);
+
+// A place the call is limited to, with the TERYT codes it covers (empty when the name did not resolve)
+export const callAreaSchema = z.object({
+  name: z.string(),
+  kind: z.string(),
+  units: z.array(z.string()),
+});
+
+export const callDocumentSchema = z.object({
+  role: z.enum(["regulation", "criteria"]),
+  title: z.string().nullable(),
+  url: z.string(),
+});
+
 export const callDetailSchema = callSchema.extend({
   program: z.string().nullable(),
   measure: z.string().nullable(),
@@ -87,6 +110,16 @@ export const callDetailSchema = callSchema.extend({
   groups: z.array(z.string()),
   sources: z.array(z.string()),
   forSme: z.boolean().nullable(),
+  // Number of the call, e.g. FENG.01.01-IP.01-001/26
+  callCode: z.string().nullable().optional(),
+  selectionMode: z.string().nullable().optional(),
+  // Who may apply: codes of beneficiaryLabels
+  beneficiaries: z.array(z.string()).optional(),
+  // What the money may be spent on: codes of costTypeLabels
+  costTypes: z.array(z.string()).optional(),
+  areas: z.array(callAreaSchema).optional(),
+  // The regulamin and the criteria the pipeline read
+  documents: z.array(callDocumentSchema).optional(),
   // Every rule of the matching model; empty when the user has no company profile
   rules: z.array(matchReasonSchema.extend({ fit: z.number().nullable() })),
 });
@@ -100,6 +133,9 @@ export type SupportForm = z.infer<typeof supportFormSchema>;
 export type Eligibility = z.infer<typeof eligibilitySchema>;
 export type AiField = z.infer<typeof aiFieldSchema>;
 export type AiKind = z.infer<typeof aiKindSchema>;
+export type SelectionMode = z.infer<typeof selectionModeSchema>;
+export type CallArea = z.infer<typeof callAreaSchema>;
+export type CallDocument = z.infer<typeof callDocumentSchema>;
 
 export type CallFilters = {
   q: string;

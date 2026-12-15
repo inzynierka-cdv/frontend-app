@@ -2,6 +2,8 @@ import Tooltip from "@/components/ui/Tooltip";
 import type { AiField, AiKind, Call } from "@/lib/schemas/call";
 
 const messages: Record<AiKind, string> = {
+  document:
+    "Tę informację AI odczytała z regulaminu albo kryteriów naboru i zacytowała zdanie, z którego wynika. Sprawdź ją w dokumencie, zanim złożysz wniosek.",
   llm: "Tę informację wyodrębniła AI z treści naboru. Sprawdź ją w źródle, zanim złożysz wniosek.",
   inferred:
     "Tę informację oszacowała AI na podstawie opisu naboru, bo nabór nie podaje jej wprost. Sprawdź ją w źródle, zanim złożysz wniosek.",

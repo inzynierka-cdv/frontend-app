@@ -22,4 +22,8 @@ export const queryKeys = {
   companies: {
     me: ["companies", "me"] as const,
   },
+  dictionaries: {
+    teryt: (q: string) => ["dictionaries", "teryt", q] as const,
+    terytUnit: (code: string) => ["dictionaries", "teryt", "unit", code] as const,
+  },
 } as const;

@@ -19,8 +19,18 @@ import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import Skeleton from "@/components/ui/Skeleton";
-import { activityProfileLabels, supportFormLabels, themeLabels } from "@/lib/labels";
-import type { AiKind, CallDetail, CallStatus } from "@/lib/schemas/call";
+import {
+  activityProfileLabels,
+  areaKindLabels,
+  beneficiaryLabels,
+  costTypeLabels,
+  documentRoleLabels,
+  selectionModeLabels,
+  supportFormLabels,
+  themeLabels,
+} from "@/lib/labels";
+import type { AiKind, CallDetail, CallStatus, SelectionMode } from "@/lib/schemas/call";
+import type { CostType } from "@/lib/schemas/preferences";
 import type { ActivityProfile } from "@/lib/schemas/company";
 import type { Theme } from "@/lib/schemas/preferences";
 
@@ -64,7 +74,46 @@ function smeLabel(value: boolean | null): string {
   return "nie podano";
 }
 
-function Facts({ items }: { items: { term: string; value: ReactNode; ai?: AiKind }[] }) {
+type Fact = { term: string; value: ReactNode; ai?: AiKind };
+
+// Facts the pipeline reads from the call's page and its regulamin; shown only when it found them
+function regulaminFacts(call: CallDetail): Fact[] {
+  const facts: Fact[] = [];
+  if (call.callCode) facts.push({ term: "Numer naboru", value: call.callCode });
+  if (call.selectionMode) {
+    facts.push({
+      term: "Tryb naboru",
+      value: selectionModeLabels[call.selectionMode as SelectionMode] ?? call.selectionMode,
+    });
+  }
+  const beneficiaries = call.beneficiaries ?? [];
+  if (beneficiaries.length > 0) {
+    facts.push({
+      term: "Kto może złożyć wniosek",
+      value: beneficiaries.map((b) => beneficiaryLabels[b] ?? b).join(", "),
+      ai: aiKind(call, "beneficiaries"),
+    });
+  }
+  const costTypes = call.costTypes ?? [];
+  if (costTypes.length > 0) {
+    facts.push({
+      term: "Na co można wydać",
+      value: costTypes.map((c) => costTypeLabels[c as CostType] ?? c).join(", "),
+      ai: aiKind(call, "costTypes"),
+    });
+  }
+  const areas = call.areas ?? [];
+  if (areas.length > 0) {
+    facts.push({
+      term: "Obszar",
+      value: areas.map((a) => `${a.name} (${areaKindLabels[a.kind] ?? a.kind})`).join(", "),
+      ai: aiKind(call, "areas"),
+    });
+  }
+  return facts;
+}
+
+function Facts({ items }: { items: Fact[] }) {
   return (
     <dl className="grid gap-x-8 gap-y-4 px-4 pt-4 pb-6 sm:grid-cols-2 sm:px-6">
       {items.map((item) => (
@@ -100,6 +149,7 @@ function CallFacts({ call }: { call: CallDetail }) {
           { term: "Nabór do", value: dateLabel(call.closesAt, call.approximateDeadline) },
           { term: "Region", value: regionLabel(call.regions), ai: aiKind(call, "regions") },
           { term: "Program / działanie", value: programme || "nie podano" },
+          ...regulaminFacts(call),
           { term: "Dla MŚP", value: smeLabel(call.forSme) },
           {
             term: "Dla kogo",
@@ -118,6 +168,38 @@ function CallFacts({ call }: { call: CallDetail }) {
           },
         ]}
       />
+    </Card>
+  );
+}
+
+function Documents({ call }: { call: CallDetail }) {
+  const documents = call.documents ?? [];
+  if (documents.length === 0) return null;
+  return (
+    <Card>
+      <CardHeader
+        title="Dokumenty naboru"
+        description="Z tych dokumentów odczytaliśmy warunki naboru. Przed złożeniem wniosku przeczytaj aktualną wersję."
+      />
+      <ul data-testid="call-documents" className="flex flex-col gap-3 px-4 pt-4 pb-6 sm:px-6">
+        {documents.map((document) => (
+          <li key={document.url} className="min-w-0 text-sm">
+            <a
+              href={document.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex max-w-full items-start gap-1.5 rounded-[4px] font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline"
+            >
+              <span className="min-w-0 break-words">
+                {documentRoleLabels[document.role] ?? document.role}
+                {document.title ? `: ${document.title}` : ""}
+              </span>
+              <Icon name="external" className="mt-0.5 size-3.5 flex-none" />
+              <span className="sr-only">(otwiera się w nowej karcie)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -151,7 +233,7 @@ function MatchPanel({ call }: { call: CallDetail }) {
         }
       />
       <div className="px-4 pt-4 pb-6 sm:px-6">
-        <MatchReasons reasons={call.rules} limit={call.rules.length} className="gap-2.5" />
+        <MatchReasons reasons={call.rules} limit={call.rules.length} className="gap-2.5" withEvidence />
       </div>
     </Card>
   );
@@ -269,6 +351,7 @@ function CallDetailContent() {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="flex min-w-0 flex-col gap-4">
               <CallFacts call={call} />
+              <Documents call={call} />
               <Description call={call} />
               <PageText text={call.pageText} url={call.pageUrl ?? call.url} />
             </div>

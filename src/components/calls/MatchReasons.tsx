@@ -35,15 +35,44 @@ export function MatchScore({ score }: { score: number | null | undefined }) {
   );
 }
 
+// Where the call's fact behind a reason comes from: the sentence quoted from the regulamin and a link to it
+function Evidence({ reason }: { reason: MatchReason }) {
+  if (!reason.evidence && !reason.documentUrl) return null;
+  return (
+    <span data-testid="match-evidence" className="mt-1 flex flex-col gap-1">
+      {reason.evidence && (
+        <q className="border-l-2 border-line pl-2.5 text-[13px] leading-snug text-ink-subtle italic">
+          {reason.evidence}
+        </q>
+      )}
+      {reason.documentUrl && (
+        <a
+          href={reason.documentUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex w-fit items-center gap-1 rounded-[4px] text-[13px] font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline"
+        >
+          {reason.evidence ? "Zobacz w regulaminie" : "Regulamin naboru"}
+          <Icon name="external" className="size-3" />
+          <span className="sr-only">(otwiera się w nowej karcie)</span>
+        </a>
+      )}
+    </span>
+  );
+}
+
 // The backend already orders reasons: what excludes, what is uncertain, then what passed.
 export default function MatchReasons({
   reasons,
   limit = MAX_REASONS,
   className = "mb-4",
+  withEvidence = false,
 }: {
   reasons: MatchReason[] | undefined;
   limit?: number;
   className?: string;
+  // Show under each reason the regulamin's sentence it rests on (the call's page has room for it, a card does not)
+  withEvidence?: boolean;
 }) {
   if (!reasons || reasons.length === 0) return null;
   return (
@@ -53,7 +82,10 @@ export default function MatchReasons({
         return (
           <li key={reason.code} className="flex items-start gap-2 text-sm text-ink-muted">
             <Icon name={icon} className={cx("mt-0.5 size-4 flex-none", color)} />
-            <span className="min-w-0 break-words">{reason.message}</span>
+            <span className="flex min-w-0 flex-col break-words">
+              <span>{reason.message}</span>
+              {withEvidence && <Evidence reason={reason} />}
+            </span>
           </li>
         );
       })}

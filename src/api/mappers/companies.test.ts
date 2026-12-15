@@ -56,6 +56,14 @@ describe("toCompanyPrefill", () => {
     expect(toCompanyPrefill({ ...base, activity_profiles: [] })).not.toHaveProperty("activityProfiles");
   });
 
+  it("bierze kod TERYT gminy siedziby, gdy rejestr go podaje", () => {
+    expect(toCompanyPrefill(base)).not.toHaveProperty("seatTeryt");
+    const ceidg = { ...base, address: { ...base.address, municipality: "Kraków", teryt: "1261011" } };
+    expect(toCompanyPrefill(ceidg).seatTeryt).toBe("1261011");
+    const partial = { ...base, address: { ...base.address, teryt: "12610" } };
+    expect(toCompanyPrefill(partial)).not.toHaveProperty("seatTeryt");
+  });
+
   it("wybiera główne PKD", () => {
     expect(toCompanyPrefill(base).pkdMain).toBe("47.19.Z");
   });
