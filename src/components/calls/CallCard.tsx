@@ -10,6 +10,7 @@ import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/compo
 import PkdList from "@/components/calls/PkdList";
 import MatchReasons, { MatchScore } from "@/components/calls/MatchReasons";
 import AiMark, { aiKind } from "@/components/calls/AiMark";
+import ImportedAgo from "@/components/calls/ImportedAgo";
 
 export function callHref(id: string): string {
   return `/calls/${encodeURIComponent(id)}`;
@@ -63,20 +64,21 @@ export default function CallCard({ call }: { call: Call }) {
         </dl>
       </div>
       <div className="flex flex-col gap-3 border-t border-line-soft px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        {call.url ? (
-          <a
-            href={call.url}
-            target="_blank"
-            rel="noreferrer"
-            className="-ml-1 inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-ink-muted underline-offset-4 hover:text-ink hover:underline"
-          >
-            Źródło
-            <Icon name="external" className="size-3.5" />
-            <span className="sr-only">(otwiera się w nowej karcie)</span>
-          </a>
-        ) : (
-          <span />
-        )}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {call.url && (
+            <a
+              href={call.url}
+              target="_blank"
+              rel="noreferrer"
+              className="-ml-1 inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+            >
+              Źródło
+              <Icon name="external" className="size-3.5" />
+              <span className="sr-only">(otwiera się w nowej karcie)</span>
+            </a>
+          )}
+          <ImportedAgo importedAt={call.importedAt} separated={Boolean(call.url)} />
+        </div>
         <ShortlistActions callId={call.id} />
       </div>
     </Card>
