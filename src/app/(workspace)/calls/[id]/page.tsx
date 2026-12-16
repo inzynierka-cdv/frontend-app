@@ -10,6 +10,8 @@ import PageText from "@/components/calls/PageText";
 import PkdList from "@/components/calls/PkdList";
 import { ShortlistStar } from "@/components/calls/ShortlistActions";
 import AiMark, { aiKind } from "@/components/calls/AiMark";
+import CommissionAttribution from "@/components/calls/CommissionAttribution";
+import { needsCommissionAttribution } from "@/components/calls/attribution";
 import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
 import Alert from "@/components/ui/Alert";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
@@ -259,6 +261,7 @@ function Description({ call }: { call: CallDetail }) {
             {call.description}
           </p>
         )}
+        {call.description && needsCommissionAttribution(call.sources) && <CommissionAttribution />}
       </div>
     </Card>
   );
