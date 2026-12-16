@@ -52,6 +52,7 @@ npm run api:gen       # regenerate src/api/generated/schema.ts from a running ba
   
   `http.ts` resolves a relative `API_BASE` against `window.location.origin`.
 - **The activity profile taxonomy** (`activityProfileLabels`) is duplicated in `backend-api` (`app/companies/activity.py`) and `loader-api`. Change all three together. The same goes for `ai_fields`, the offer fields filled in by the LLM, which the UI marks with an asterisk.
+- **Code lists from the regulamin facts** are duplicated too: cost types (`costTypeLabels`, the loader's `silver.cost_type`, the backend's `COST_TYPES`), KIS (`specialisationLabels`), applicant types (`beneficiaryLabels`) and area kinds. `src/lib/labels.test.ts` pins the cost types and compares the codes with the backend's `ProjectSuggestion` type, so regenerate `src/api/generated/schema.ts` after a backend change. An `ai_fields` kind of `document` means the model quoted the value from the regulamin; the reason's `evidence` and `documentUrl` show that quote on the call's page.
 
 ## Deployment
 

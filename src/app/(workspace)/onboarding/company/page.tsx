@@ -14,6 +14,7 @@ import Field, { FieldSet } from "@/components/form/Field";
 import { lookupErrorMessage } from "@/components/company/lookupError";
 import { formatInputAmount } from "@/components/form/amount";
 import FormSection from "@/components/form/FormSection";
+import TerytPicker, { TerytName } from "@/components/form/TerytPicker";
 import PageHeader from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/controls";
 import { Checkbox, ChoiceChip } from "@/components/ui/choice";
@@ -23,7 +24,7 @@ import Badge from "@/components/ui/Badge";
 
 const emptyForm = {
   nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
-  city: "", voivodeship: "", pkdMain: "", activityProfiles: [], startedOn: "", hasLinkedEnterprises: false,
+  city: "", voivodeship: "", pkdMain: "", activityProfiles: [], startedOn: "", seatTeryt: "", hasLinkedEnterprises: false,
   linkedEnterprisesNote: "",
 };
 
@@ -51,6 +52,7 @@ function CompanySummary({ profile, onEdit }: { profile: CompanyProfile; onEdit: 
     ["Forma prawna", legalFormLabels[profile.legalForm] ?? profile.legalForm],
     ["Data rozpoczęcia", profile.startedOn || "—"],
     ["Adres", address],
+    ["Gmina siedziby", <TerytName key="seat" code={profile.seatTeryt} />],
     ["Główne PKD", profile.pkdMain],
     [
       "Profil działalności",
@@ -128,11 +130,7 @@ export default function CompanyPage() {
 
   const form = useForm<CompanyInput>({
     resolver: zodResolver(companySchema),
-    defaultValues: {
-      nip: "", name: "", regon: "", krs: "", street: "", postalCode: "",
-      city: "", voivodeship: "", pkdMain: "", activityProfiles: [], startedOn: "", hasLinkedEnterprises: false,
-      linkedEnterprisesNote: "",
-    },
+    defaultValues: emptyForm,
   });
   const { register, handleSubmit, formState: { errors } } = form;
 
@@ -207,9 +205,9 @@ export default function CompanyPage() {
     },
   });
 
-  const [employees, turnover, balance, linked] = useWatch({
+  const [employees, turnover, balance, linked, seatTeryt, city] = useWatch({
     control: form.control,
-    name: ["employees", "turnoverEur", "balanceSheetEur", "hasLinkedEnterprises"],
+    name: ["employees", "turnoverEur", "balanceSheetEur", "hasLinkedEnterprises", "seatTeryt", "city"],
   });
   const canEstimate = [employees, turnover, balance].every((n) => typeof n === "number" && !Number.isNaN(n));
 
@@ -337,6 +335,20 @@ export default function CompanyPage() {
                     <option key={v} value={v}>{v}</option>
                   ))}
                 </Select>
+              </Field>
+              <Field
+                label="Gmina siedziby"
+                className="sm:col-span-2"
+                hint={seatTeryt ? undefined : "CEIDG podaje ją sama; dla spółek z KRS wybierz gminę z listy."}
+                why="Część naborów jest tylko dla wybranych powiatów lub gmin, a intensywność pomocy regionalnej zależy od miejsca. Sprawdzamy gminę siedziby, chyba że w Preferencjach podasz inne miejsce projektu."
+                error={errors.seatTeryt?.message}
+              >
+                <TerytPicker
+                  value={seatTeryt ?? ""}
+                  emptyLabel="nie wybrano"
+                  placeholder={city ? `Wpisz nazwę gminy, np. ${city}` : undefined}
+                  onChange={(code) => form.setValue("seatTeryt", code, { shouldDirty: true, shouldValidate: true })}
+                />
               </Field>
               <Field
                 label="Główne PKD"

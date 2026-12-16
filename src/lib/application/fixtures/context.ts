@@ -1,6 +1,6 @@
 import type { CompanyProfile } from "@/api/clients/companies";
 import type { ApplicationDefinition, ApplicationDraft } from "@/lib/schemas/application";
-import type { Preferences } from "@/lib/schemas/preferences";
+import { projectDetailDefaults, type Preferences } from "@/lib/schemas/preferences";
 
 export const company: CompanyProfile = {
   nip: "5250000000",
@@ -45,6 +45,7 @@ export const preferences: Preferences = {
   recoveryOrderPending: "NO",
   taxOrZusArrears: "NO",
   sanctionsLinks: "NO",
+  ...projectDetailDefaults,
 };
 
 export const definition: ApplicationDefinition = {

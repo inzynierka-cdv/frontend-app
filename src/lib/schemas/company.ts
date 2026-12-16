@@ -46,6 +46,9 @@ const companyObject = z.object({
   // Lines of business: suggested from PKD by the registry lookup, corrected by the user; used by the matching
   activityProfiles: z.array(activityProfileSchema).optional(),
   startedOn: z.string(),
+  // TERYT code of the seat's municipality (7 digits): from CEIDG, or chosen in the form; places the company for
+  // calls limited to some counties or municipalities and for the regional aid map
+  seatTeryt: z.string().regex(/^(\d{7})?$/, "Wybierz gminę z listy").optional(),
 
   employees: requiredNumber,
   turnoverEur: requiredNumber,
@@ -70,6 +73,7 @@ export type ActivityProfile = z.infer<typeof activityProfileSchema>;
 export const companyLookupSchema = companyObject.pick({
   nip: true, name: true, regon: true, krs: true, legalForm: true,
   street: true, postalCode: true, city: true, voivodeship: true, pkdMain: true, pkd: true, activityProfiles: true, startedOn: true,
+  seatTeryt: true,
 });
 export type CompanyLookup = z.infer<typeof companyLookupSchema>;
 export type CompanyPrefill = Partial<CompanyLookup>;

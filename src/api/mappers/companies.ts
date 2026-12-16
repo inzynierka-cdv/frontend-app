@@ -55,6 +55,8 @@ export function toCompanyPrefill(data: CompanyLookupResponse): CompanyPrefill {
     pkd: data.pkd.map((p) => p.code).filter(Boolean),
     activityProfiles: toActivityProfiles(data.activity_profiles),
     startedOn: data.started_on ?? undefined,
+    // Only CEIDG gives the municipality's code; KRS gives its name, which the user picks in the form
+    seatTeryt: data.address?.teryt && /^\d{7}$/.test(data.address.teryt) ? data.address.teryt : undefined,
   };
 
   return Object.fromEntries(

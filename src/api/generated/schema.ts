@@ -21,6 +21,237 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Company */
+        get: operations["get_my_company_companies_me_get"];
+        /** Save My Company */
+        put: operations["save_my_company_companies_me_put"];
+        post?: never;
+        /** Delete My Company */
+        delete: operations["delete_my_company_companies_me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calls */
+        get: operations["list_calls_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Matches */
+        get: operations["list_matches_calls_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Call Detail */
+        get: operations["call_detail_calls__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls/{call_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Call Match */
+        get: operations["call_match_calls__call_id__match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferences/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Preferences */
+        get: operations["get_my_preferences_preferences_me_get"];
+        /** Save My Preferences */
+        put: operations["save_my_preferences_preferences_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shortlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shortlist
+         * @description Saved calls. A call merged into another (one call listed by two sources) moves to the id it has now.
+         */
+        get: operations["list_shortlist_shortlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shortlist/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Shortlist Item */
+        put: operations["save_shortlist_item_shortlist__call_id__put"];
+        post?: never;
+        /** Remove Shortlist Item */
+        delete: operations["remove_shortlist_item_shortlist__call_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dictionaries/teryt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teryt */
+        get: operations["teryt_dictionaries_teryt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dictionaries/teryt/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teryt Unit
+         * @description The unit a saved code stands for, so a form can show its name.
+         */
+        get: operations["teryt_unit_dictionaries_teryt__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dictionaries/specialisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Specialisations */
+        get: operations["specialisations_dictionaries_specialisations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dictionaries/cost-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cost Types */
+        get: operations["cost_types_dictionaries_cost_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferences/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest */
+        post: operations["suggest_preferences_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/register": {
         parameters: {
             query?: never;
@@ -141,8 +372,180 @@ export interface components {
             city?: string | null;
             /** Voivodeship */
             voivodeship?: string | null;
+            /** County */
+            county?: string | null;
+            /** Municipality */
+            municipality?: string | null;
+            /** Teryt */
+            teryt?: string | null;
             /** Formatted */
             formatted?: string | null;
+        };
+        /** AreaOut */
+        AreaOut: {
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Units
+             * @default []
+             */
+            units: string[];
+        };
+        /** CallDetailOut */
+        CallDetailOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Institution */
+            institution: string;
+            /** Supportform */
+            supportForm: string;
+            /** Amountmin */
+            amountMin: number | null;
+            /** Amountmax */
+            amountMax: number | null;
+            /** Currency */
+            currency: string;
+            /** Budgetpln */
+            budgetPln?: number | null;
+            /** Deadline */
+            deadline: string;
+            /** Regions */
+            regions: string[] | null;
+            /** Pkd */
+            pkd: string[] | null;
+            /** Url */
+            url: string;
+            /** Eligibility */
+            eligibility: string;
+            /** Score */
+            score?: number | null;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: components["schemas"]["ReasonOut"][];
+            /** Program */
+            program: string | null;
+            /** Measure */
+            measure: string | null;
+            /** Description */
+            description: string | null;
+            /** Pagetext */
+            pageText?: string | null;
+            /** Pageurl */
+            pageUrl?: string | null;
+            /** Status */
+            status: string;
+            /** Opensat */
+            opensAt: string | null;
+            /** Closesat */
+            closesAt: string | null;
+            /** Approximatedeadline */
+            approximateDeadline: boolean;
+            /** Themes */
+            themes: string[];
+            /** Pkdconfidence */
+            pkdConfidence?: string | null;
+            /**
+             * Activityprofiles
+             * @default []
+             */
+            activityProfiles: string[];
+            /** Groups */
+            groups: string[];
+            /** Sources */
+            sources: string[];
+            /** Forsme */
+            forSme: boolean | null;
+            /** Callcode */
+            callCode?: string | null;
+            /** Selectionmode */
+            selectionMode?: string | null;
+            /**
+             * Beneficiaries
+             * @default []
+             */
+            beneficiaries: string[];
+            /**
+             * Costtypes
+             * @default []
+             */
+            costTypes: string[];
+            /**
+             * Areas
+             * @default []
+             */
+            areas: components["schemas"]["AreaOut"][];
+            /**
+             * Documents
+             * @default []
+             */
+            documents: components["schemas"]["DocumentOut"][];
+            /**
+             * Rules
+             * @default []
+             */
+            rules: components["schemas"]["RuleOut"][];
+        };
+        /** CallList */
+        CallList: {
+            /** Data */
+            data: components["schemas"]["CallOut"][];
+            /** Page */
+            page: number;
+            /** Perpage */
+            perPage: number;
+            /** Total */
+            total: number;
+            /** Lastpage */
+            lastPage: number;
+        };
+        /** CallOut */
+        CallOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Institution */
+            institution: string;
+            /** Supportform */
+            supportForm: string;
+            /** Amountmin */
+            amountMin: number | null;
+            /** Amountmax */
+            amountMax: number | null;
+            /** Currency */
+            currency: string;
+            /** Budgetpln */
+            budgetPln?: number | null;
+            /** Deadline */
+            deadline: string;
+            /** Regions */
+            regions: string[] | null;
+            /** Pkd */
+            pkd: string[] | null;
+            /** Url */
+            url: string;
+            /** Eligibility */
+            eligibility: string;
+            /** Score */
+            score?: number | null;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: components["schemas"]["ReasonOut"][];
+        };
+        /** CodeOut */
+        CodeOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** CompanyLookupResponse */
         CompanyLookupResponse: {
@@ -160,6 +563,8 @@ export interface components {
             vat_status?: string | null;
             /** Status */
             status?: string | null;
+            /** Started On */
+            started_on?: string | null;
             address?: components["schemas"]["Address"] | null;
             /**
              * Pkd
@@ -178,6 +583,171 @@ export interface components {
              * @description Profiles the registry's PKD suggest, main code first. Derived, so cached lookups get them too.
              */
             readonly activity_profiles: string[];
+        };
+        /** CompanyProfileIn */
+        CompanyProfileIn: {
+            /** Name */
+            name: string;
+            /** Nip */
+            nip: string;
+            /**
+             * Regon
+             * @default
+             */
+            regon: string;
+            /**
+             * Krs
+             * @default
+             */
+            krs: string;
+            /** Legalform */
+            legalForm: string;
+            /** Street */
+            street: string;
+            /** Postalcode */
+            postalCode: string;
+            /** City */
+            city: string;
+            /** Voivodeship */
+            voivodeship: string;
+            /** Pkdmain */
+            pkdMain: string;
+            /**
+             * Pkd
+             * @default []
+             */
+            pkd: string[];
+            /**
+             * Activityprofiles
+             * @default []
+             */
+            activityProfiles: ("AGRICULTURE" | "LIVESTOCK" | "AQUACULTURE" | "FISHING" | "FORESTRY" | "FOOD_PROCESSING" | "MANUFACTURING" | "CONSTRUCTION" | "ENERGY" | "ENVIRONMENT" | "TRADE" | "TRANSPORT" | "TOURISM" | "IT" | "CREATIVE" | "PROFESSIONAL" | "RESEARCH" | "FINANCE" | "REAL_ESTATE" | "HEALTH" | "SOCIAL_CARE" | "EDUCATION" | "SPORT" | "PERSONAL_SERVICES")[];
+            /** Status */
+            status?: string | null;
+            /** Vatstatus */
+            vatStatus?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /** Fetchedat */
+            fetchedAt?: string | null;
+            /**
+             * Startedon
+             * @default
+             */
+            startedOn: string;
+            /**
+             * Seatteryt
+             * @default
+             */
+            seatTeryt: string;
+            /** Employees */
+            employees: number;
+            /** Turnovereur */
+            turnoverEur: number;
+            /** Balancesheeteur */
+            balanceSheetEur: number;
+            /** Turnoverpreveur */
+            turnoverPrevEur: number;
+            /** Balancepreveur */
+            balancePrevEur: number;
+            /** Haslinkedenterprises */
+            hasLinkedEnterprises: boolean;
+            /**
+             * Linkedenterprisesnote
+             * @default
+             */
+            linkedEnterprisesNote: string;
+        };
+        /** CompanyProfileOut */
+        CompanyProfileOut: {
+            /** Name */
+            name: string;
+            /** Nip */
+            nip: string;
+            /**
+             * Regon
+             * @default
+             */
+            regon: string;
+            /**
+             * Krs
+             * @default
+             */
+            krs: string;
+            /** Legalform */
+            legalForm: string;
+            /** Street */
+            street: string;
+            /** Postalcode */
+            postalCode: string;
+            /** City */
+            city: string;
+            /** Voivodeship */
+            voivodeship: string;
+            /** Pkdmain */
+            pkdMain: string;
+            /**
+             * Pkd
+             * @default []
+             */
+            pkd: string[];
+            /**
+             * Activityprofiles
+             * @default []
+             */
+            activityProfiles: ("AGRICULTURE" | "LIVESTOCK" | "AQUACULTURE" | "FISHING" | "FORESTRY" | "FOOD_PROCESSING" | "MANUFACTURING" | "CONSTRUCTION" | "ENERGY" | "ENVIRONMENT" | "TRADE" | "TRANSPORT" | "TOURISM" | "IT" | "CREATIVE" | "PROFESSIONAL" | "RESEARCH" | "FINANCE" | "REAL_ESTATE" | "HEALTH" | "SOCIAL_CARE" | "EDUCATION" | "SPORT" | "PERSONAL_SERVICES")[];
+            /** Status */
+            status?: string | null;
+            /** Vatstatus */
+            vatStatus?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /** Fetchedat */
+            fetchedAt?: string | null;
+            /**
+             * Startedon
+             * @default
+             */
+            startedOn: string;
+            /**
+             * Seatteryt
+             * @default
+             */
+            seatTeryt: string;
+            /** Employees */
+            employees: number;
+            /** Turnovereur */
+            turnoverEur: number;
+            /** Balancesheeteur */
+            balanceSheetEur: number;
+            /** Turnoverpreveur */
+            turnoverPrevEur: number;
+            /** Balancepreveur */
+            balancePrevEur: number;
+            /** Haslinkedenterprises */
+            hasLinkedEnterprises: boolean;
+            /**
+             * Linkedenterprisesnote
+             * @default
+             */
+            linkedEnterprisesNote: string;
+            /** Sizecategory */
+            sizeCategory: string;
+        };
+        /** DocumentOut */
+        DocumentOut: {
+            /** Role */
+            role: string;
+            /** Title */
+            title: string | null;
+            /** Url */
+            url: string;
         };
         /** GoogleLogin */
         GoogleLogin: {
@@ -217,6 +787,16 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** MatchDetailOut */
+        MatchDetailOut: {
+            call: components["schemas"]["CallOut"];
+            /** Eligibility */
+            eligibility: string;
+            /** Score */
+            score: number;
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+        };
         /** Pkd */
         Pkd: {
             /** Code */
@@ -229,11 +809,203 @@ export interface components {
              */
             primary: boolean;
         };
+        /** PreferencesIn */
+        PreferencesIn: {
+            /** Projectdescription */
+            projectDescription: string;
+            /** Themes */
+            themes: string[];
+            /** Projectvoivodeship */
+            projectVoivodeship: string;
+            /** Amountminpln */
+            amountMinPln?: number | null;
+            /** Amountmaxpln */
+            amountMaxPln?: number | null;
+            /**
+             * Supportforms
+             * @default []
+             */
+            supportForms: string[];
+            /** Alreadystarted */
+            alreadyStarted: string;
+            /**
+             * Plannedstartdate
+             * @default
+             */
+            plannedStartDate: string;
+            /** Owncontributionpercent */
+            ownContributionPercent?: number | null;
+            /** Vatrecoverable */
+            vatRecoverable: string;
+            /** Otherpublicaidsamecosts */
+            otherPublicAidSameCosts: string;
+            /** Deminimislast3Yearseur */
+            deMinimisLast3YearsEur?: number | null;
+            /** Indifficulty */
+            inDifficulty: string;
+            /** Recoveryorderpending */
+            recoveryOrderPending: string;
+            /** Taxorzusarrears */
+            taxOrZusArrears: string;
+            /** Sanctionslinks */
+            sanctionsLinks: string;
+            /**
+             * Projectteryt
+             * @default
+             */
+            projectTeryt: string;
+            /**
+             * Projectpkd
+             * @default
+             */
+            projectPkd: string;
+            /**
+             * Costtypes
+             * @default []
+             */
+            costTypes: string[];
+            /** Projecttotalcostpln */
+            projectTotalCostPln?: number | null;
+            /**
+             * Rdscope
+             * @default
+             */
+            rdScope: string;
+            /** Trl */
+            trl?: number | null;
+            /**
+             * Partners
+             * @default
+             */
+            partners: string;
+            /**
+             * Researchpartner
+             * @default UNKNOWN
+             */
+            researchPartner: string;
+            /**
+             * Specialisations
+             * @default []
+             */
+            specialisations: string[];
+            /**
+             * Risfit
+             * @default UNKNOWN
+             */
+            risFit: string;
+            /**
+             * Farmer
+             * @default UNKNOWN
+             */
+            farmer: string;
+        };
+        /**
+         * ProjectSuggestion
+         * @description Suggestions only: the form shows them and saves what the user accepts.
+         */
+        ProjectSuggestion: {
+            /**
+             * Themes
+             * @description Tematyka projektu: DIGITALISATION (cyfryzacja), R_AND_D (badania i rozwój), ENERGY_EFFICIENCY (efektywność energetyczna), RENEWABLES (OZE), EXPORT (eksport, rynki zagraniczne), TRAINING (szkolenia), INVESTMENT (inwestycje w zakład, maszyny, budynki), STARTUP (nowa firma, start działalności).
+             */
+            themes: ("DIGITALISATION" | "R_AND_D" | "ENERGY_EFFICIENCY" | "RENEWABLES" | "EXPORT" | "TRAINING" | "INVESTMENT" | "STARTUP")[];
+            /**
+             * Costtypes
+             * @description Wydatki, które projekt wymienia: EQUIPMENT (maszyny, urządzenia, sprzęt), CONSTRUCTION (roboty budowlane), REAL_ESTATE (zakup nieruchomości, gruntów), INTANGIBLE (licencje, patenty, know-how), SOFTWARE (oprogramowanie, usługi IT), STAFF (wynagrodzenia), RD_SERVICES (usługi badawcze), ADVISORY (doradztwo), TRAINING (szkolenia), PROMOTION (promocja, targi), ENERGY_INSTALLATIONS (OZE, efektywność energetyczna), WORKING_CAPITAL (kapitał obrotowy).
+             */
+            costTypes: ("EQUIPMENT" | "CONSTRUCTION" | "REAL_ESTATE" | "INTANGIBLE" | "SOFTWARE" | "STAFF" | "RD_SERVICES" | "ADVISORY" | "TRAINING" | "PROMOTION" | "ENERGY_INSTALLATIONS" | "WORKING_CAPITAL")[];
+            /**
+             * Specialisations
+             * @description Krajowe inteligentne specjalizacje, w które projekt wyraźnie się wpisuje: KIS1 Zdrowe społeczeństwo, KIS2 Nowoczesne rolnictwo, leśnictwo i żywność, KIS3 Zrównoważone (bio)produkty, (bio)procesy i środowisko, KIS4 Zrównoważona energia, KIS5 Inteligentne budownictwo zeroemisyjne, KIS6 Transport przyjazny środowisku, KIS7 Gospodarka o obiegu zamkniętym, KIS8 Zaawansowane materiały i nanotechnologia, KIS9 Elektronika i fotonika, KIS10 Technologie informacyjne, komunikacyjne oraz geoinformacyjne, KIS11 Automatyzacja i robotyka, KIS12 Przemysły kreatywne, KIS13 Technologie morskie.
+             */
+            specialisations: ("KIS1" | "KIS2" | "KIS3" | "KIS4" | "KIS5" | "KIS6" | "KIS7" | "KIS8" | "KIS9" | "KIS10" | "KIS11" | "KIS12" | "KIS13")[];
+            /**
+             * Rdscope
+             * @description RD_WORKS: projekt obejmuje badania przemysłowe lub prace rozwojowe; RD_IMPLEMENTATION: wdraża gotowe wyniki prac B+R; NONE: bez B+R; null: opis nie pozwala ocenić.
+             */
+            rdScope: ("NONE" | "RD_WORKS" | "RD_IMPLEMENTATION") | null;
+        };
+        /** ReasonOut */
+        ReasonOut: {
+            /** Code */
+            code: string;
+            /** Outcome */
+            outcome: string;
+            /** Strictness */
+            strictness: string;
+            /** Message */
+            message: string;
+            /** Evidence */
+            evidence?: string | null;
+            /** Documenturl */
+            documentUrl?: string | null;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "USER" | "ADMIN";
+        /** RuleOut */
+        RuleOut: {
+            /** Code */
+            code: string;
+            /** Outcome */
+            outcome: string;
+            /** Strictness */
+            strictness: string;
+            /** Message */
+            message: string;
+            /** Evidence */
+            evidence?: string | null;
+            /** Documenturl */
+            documentUrl?: string | null;
+            /** Fit */
+            fit: number | null;
+        };
+        /** ShortlistOut */
+        ShortlistOut: {
+            /** Callid */
+            callId: string;
+            /** Status */
+            status: string;
+            /** Starred */
+            starred: boolean;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** ShortlistUpdate */
+        ShortlistUpdate: {
+            /** Status */
+            status?: string | null;
+            /** Starred */
+            starred?: boolean | null;
+        };
+        /** SuggestIn */
+        SuggestIn: {
+            /** Description */
+            description: string;
+        };
+        /** TerytUnitOut */
+        TerytUnitOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kindname */
+            kindName: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "voivodeship" | "county" | "municipality" | "part";
+            /** Voivodeship */
+            voivodeship: string | null;
+            /** County */
+            county: string | null;
+        };
         /** UserLogin */
         UserLogin: {
             /**
@@ -316,6 +1088,579 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyLookupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_company_companies_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_my_company_companies_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_my_company_companies_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calls_calls_get: {
+        parameters: {
+            query?: {
+                /** @description Część tytułu, bez rozróżniania wielkości liter */
+                q?: string | null;
+                /** @description Województwo; nabory ogólnopolskie zawsze pasują */
+                region?: string | null;
+                /** @description Kod PKD albo jego początek, z kropkami lub bez */
+                pkd?: string | null;
+                supportForm?: ("GRANT" | "LUMP_SUM" | "CASCADE_GRANT" | "LOAN" | "VOUCHER" | "OTHER") | null;
+                eligibility?: ("ELIGIBLE" | "MAYBE" | "NOT_ELIGIBLE") | null;
+                /** @description Numer strony, od 1; strona za ostatnią jest pusta */
+                page?: number;
+                /** @description Liczba naborów na stronie */
+                perPage?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_matches_calls_matches_get: {
+        parameters: {
+            query?: {
+                includeNotEligible?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_detail_calls__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_match_calls__call_id__match_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_preferences_preferences_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_my_preferences_preferences_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shortlist_shortlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortlistOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_shortlist_item_shortlist__call_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShortlistUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_shortlist_item_shortlist__call_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    teryt_dictionaries_teryt_get: {
+        parameters: {
+            query: {
+                /** @description Początek nazwy jednostki */
+                q: string;
+                level?: ("voivodeship" | "county" | "municipality" | "part")[];
+                /** @description Województwo, np. mazowieckie */
+                voivodeship?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerytUnitOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    teryt_unit_dictionaries_teryt__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Kod TERC: województwo, powiat albo gmina */
+                code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerytUnitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    specialisations_dictionaries_specialisations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cost_types_dictionaries_cost_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_preferences_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSuggestion"];
                 };
             };
             /** @description Validation Error */
