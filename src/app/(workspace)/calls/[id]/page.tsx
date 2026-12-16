@@ -12,7 +12,8 @@ import { ShortlistStar } from "@/components/calls/ShortlistActions";
 import AiMark, { aiKind } from "@/components/calls/AiMark";
 import CommissionAttribution from "@/components/calls/CommissionAttribution";
 import { needsCommissionAttribution } from "@/components/calls/attribution";
-import { formatAmount, formatBudget, formatDeadline, regionLabel } from "@/components/calls/format";
+import { formatAmount, formatBudget, formatDeadline, formatImportedAt, regionLabel } from "@/components/calls/format";
+import ImportedAt from "@/components/calls/ImportedAt";
 import Alert from "@/components/ui/Alert";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -168,6 +169,9 @@ function CallFacts({ call }: { call: CallDetail }) {
             term: "Źródła danych",
             value: call.sources.length ? call.sources.map((s) => sourceLabels[s] ?? s).join(", ") : "nie podano",
           },
+          ...(call.importedAt && formatImportedAt(call.importedAt)
+            ? [{ term: "W Grantoo od", value: <ImportedAt importedAt={call.importedAt} /> }]
+            : []),
         ]}
       />
     </Card>

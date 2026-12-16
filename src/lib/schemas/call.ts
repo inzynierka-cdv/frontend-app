@@ -53,6 +53,7 @@ export const callSchema = z.object({
   // Total allocation of the call for all projects, always in PLN; null when the source does not say
   budgetPln: z.number().nullable().optional(),
   deadline: z.string(),
+  importedAt: z.string().nullable().optional(),
   regions: z.array(z.string()).nullable(),
   pkd: z.array(z.string()).nullable(),
   url: z.string(),
