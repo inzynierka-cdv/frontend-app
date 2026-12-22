@@ -113,22 +113,30 @@ export default function TerytPicker({ value, onChange, emptyLabel, placeholder =
           {results.isError && <p className="px-3 py-2 text-sm text-danger">Nie udało się wczytać listy gmin.</p>}
           {results.isFetching && !results.data && <p className="px-3 py-2 text-sm text-ink-subtle">Szukam…</p>}
           {results.data?.length === 0 && (
-            <p className="px-3 py-2 text-sm text-ink-subtle">Brak gminy o nazwie zaczynającej się od „{q}”.</p>
+            <p className="px-3 py-2 text-sm text-ink-subtle">
+              Nie znaleziono gminy zaczynającej się od „{q}”. Wpisz początek nazwy, np. Kraków – możesz pominąć
+              polskie znaki.
+            </p>
           )}
           {results.data && results.data.length > 0 && (
-            <ul className="max-h-64 overflow-auto py-1">
-              {results.data.map((unit) => (
-                <li key={unit.code}>
-                  <button
-                    type="button"
-                    onClick={() => choose(unit)}
-                    className="w-full px-3 py-2 text-left text-sm text-ink hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
-                  >
-                    {terytLabel(unit)}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <p className="border-b border-line-soft px-3 py-2 text-[13px] text-ink-muted">
+                Kliknij gminę na liście, aby ją wybrać (Enter wybiera pierwszą). Samo wpisanie nazwy jej nie zapisuje.
+              </p>
+              <ul className="max-h-64 overflow-auto py-1">
+                {results.data.map((unit) => (
+                  <li key={unit.code}>
+                    <button
+                      type="button"
+                      onClick={() => choose(unit)}
+                      className="w-full px-3 py-2 text-left text-sm text-ink hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
+                    >
+                      {terytLabel(unit)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       )}
